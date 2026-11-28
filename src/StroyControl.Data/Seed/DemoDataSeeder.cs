@@ -15,15 +15,56 @@ public static class DemoDataSeeder
 {
     private const int Seed = 20251105;
 
-    // Демонстрационный набор показывает экономию: расход материалов и закупочные цены
-    // держатся ниже плановых (0,84…0,97 от объёма и 0,94…1,02 от цены), а работы
-    // закрываются на 86–94 % плана. Иначе на панели управления и в отчёте об отклонениях
-    // был бы сплошной перерасход на десятки процентов.
-    private static readonly decimal[] QuantityFactors =
-        { 0.92m, 0.86m, 0.95m, 0.89m, 0.97m, 0.84m, 0.93m, 0.88m, 0.96m, 0.85m, 0.91m, 0.94m, 0.87m, 0.90m };
+    // Демонстрационный набор построен так, чтобы отчёт об отклонениях выглядел живым:
+    // большая часть строк — «норма» (до 5 %), часть — «внимание» (5–10 %), меньшая часть —
+    // «критично» (10 % и более). Шаблон задан в DeviationKindFor: на 69 строк набора
+    // получается 35 «норма», 22 «внимание» и 12 «критично» — экономия по большинству
+    // позиций и заметные отклонения по отдельным материалам.
+    private static readonly (decimal Quantity, decimal Price)[] NormalFactors =
+    {
+        (0.98m, 1.00m), (0.97m, 0.99m), (0.99m, 1.01m), (0.98m, 1.00m),
+        (0.96m, 0.99m), (0.99m, 1.00m), (0.97m, 1.01m)
+    };
 
-    private static readonly decimal[] PriceFactors =
-        { 0.97m, 1.01m, 0.95m, 0.99m, 0.96m, 1.02m, 0.98m, 0.94m, 1.00m, 0.96m };
+    private static readonly (decimal Quantity, decimal Price)[] WarningFactors =
+    {
+        (0.93m, 0.99m), (0.92m, 0.99m), (0.95m, 0.97m),
+        (1.04m, 1.01m), (0.94m, 0.98m), (0.91m, 1.00m)
+    };
+
+    private static readonly (decimal Quantity, decimal Price)[] CriticalFactors =
+    {
+        (0.87m, 0.98m), (0.85m, 1.00m), (1.12m, 1.00m),
+        (0.88m, 0.96m), (1.08m, 1.04m), (0.84m, 1.01m)
+    };
+
+    // Те же уровни для сметы, которая уходит в небольшой перерасход: экономии нет,
+    // отклонения смещены вверх — объект виден «в минусе» на панели управления.
+    private static readonly (decimal Quantity, decimal Price)[] OverrunNormalFactors =
+    {
+        (1.01m, 1.00m), (1.02m, 0.99m), (1.01m, 1.01m), (1.02m, 1.00m),
+        (1.00m, 1.01m), (1.01m, 1.01m), (1.02m, 1.00m)
+    };
+
+    private static readonly (decimal Quantity, decimal Price)[] OverrunWarningFactors =
+    {
+        (1.04m, 1.00m), (1.02m, 1.03m), (1.01m, 1.04m),
+        (1.05m, 1.00m), (1.03m, 1.02m), (1.06m, 0.99m)
+    };
+
+    private static readonly (decimal Quantity, decimal Price)[] OverrunCriticalFactors =
+    {
+        (1.11m, 1.00m), (1.08m, 1.03m), (1.09m, 1.02m),
+        (1.12m, 0.99m), (1.07m, 1.05m), (1.13m, 0.98m)
+    };
+
+    /// <summary>Уровень отклонения строки отчёта, повторяющий классификацию сервиса анализа.</summary>
+    private enum DeviationKind
+    {
+        Normal,
+        Warning,
+        Critical
+    }
 
     private static readonly string[] LowStockCodes = { "ПЕНА-750", "КАБ-3x2.5" };
 
@@ -72,6 +113,10 @@ public static class DemoDataSeeder
 
         var usages = new List<MaterialUsage>();
         var documentIndex = 1;
+        var inWorkIndex = 0;
+
+        // Сквозной номер строки отчёта об отклонениях — задаёт уровень отклонения.
+        var rowIndex = 0;
 
         foreach (var estimate in estimates)
         {
@@ -83,14 +128,18 @@ public static class DemoDataSeeder
             // в журнале «Списания» появлялись бы записи, не входящие в факт.
             if (estimate.Status != EstimateStatus.InWork) continue;
 
+            // Часть смет намеренно уходит в небольшой перерасход — для наглядности отчёта.
+            var overrun = IsOverrunEstimate(inWorkIndex);
+            inWorkIndex++;
+
             foreach (var item in estimate.Items)
             {
                 if (item.Material is null) continue;
 
                 var materialId = item.Material.Id;
 
-                var factor = QuantityFactors[documentIndex % QuantityFactors.Length];
-                var priceFactor = PriceFactors[documentIndex % PriceFactors.Length];
+                var (factor, priceFactor) = FactorsFor(DeviationKindFor(rowIndex), overrun, rowIndex);
+                rowIndex++;
                 var total = Math.Round(item.PlannedQuantity * factor, 3);
                 var parts = 2 + documentIndex % 2;
                 var unitPrice = Math.Round(item.Material.Price * priceFactor, 2);
@@ -151,7 +200,7 @@ public static class DemoDataSeeder
 
     /// <summary>
     /// Демонстрационные акты выполненных работ по сметам в состоянии «В работе».
-    /// Работы распределяются на две части (60 % и 40 % плана), а списания материалов
+    /// Работы распределяются на две части (60 % и 30–40 % плана), а списания материалов
     /// сметы привязываются к актам — так в журнале видно и работы, и расход склада.
     /// </summary>
     private static async Task SeedWorkCompletionsAsync(
@@ -169,15 +218,24 @@ public static class DemoDataSeeder
 
         if (inWork.Count == 0) return;
 
-        // Первый акт закрывает 60 % плана, второй — 32…40 %: если бы оба давали ровно
-        // по половине, факт по работам всегда совпадал бы с планом и анализ отклонений
-        // выглядел бы искусственно.
-        var secondShare = Math.Round(0.26m + (decimal)random.NextDouble() * 0.08m, 3);
-        var parts = new[] { (Share: 0.6m, DaysAgo: 55), (Share: secondShare, DaysAgo: 3) };
         var documentIndex = 1;
+        var inWorkIndex = 0;
 
         foreach (var estimate in inWork)
         {
+            // Первый акт закрывает 60 % плана, второй — остаток: обычная смета выходит на
+            // 90–94 % плана, «перерасходная» — на 93–96 % (перерасход у неё складывается из
+            // материалов). Если бы оба акта давали ровно по половине, факт по работам
+            // всегда совпадал бы с планом.
+            var overrun = IsOverrunEstimate(inWorkIndex);
+            inWorkIndex++;
+
+            var secondShare = overrun
+                ? Math.Round(0.33m + (decimal)random.NextDouble() * 0.03m, 3)
+                : Math.Round(0.30m + (decimal)random.NextDouble() * 0.04m, 3);
+
+            var parts = new[] { (Share: 0.6m, DaysAgo: 55), (Share: secondShare, DaysAgo: 3) };
+
             var works = estimate.Items.Where(i => i.IsWork).ToList();
             var estimateUsages = usages
                 .Where(u => u.EstimateId == estimate.Id && u.WorkCompletionId is null)
@@ -249,6 +307,34 @@ public static class DemoDataSeeder
             }
         }
     }
+
+    /// <summary>Каждая шестая смета в работе показывает небольшой перерасход.</summary>
+    private static bool IsOverrunEstimate(int inWorkIndex) => inWorkIndex % 6 == 4;
+
+    /// <summary>
+    /// Сквозной шаблон отклонений: чётные строки отчёта — «норма», из нечётных каждые
+    /// семнадцать дают одиннадцать «внимание» и шесть «критично».
+    /// </summary>
+    private static DeviationKind DeviationKindFor(int rowIndex)
+    {
+        if (rowIndex % 2 == 0) return DeviationKind.Normal;
+
+        return (rowIndex - 1) / 2 % 17 >= 11 ? DeviationKind.Critical : DeviationKind.Warning;
+    }
+
+    /// <summary>Коэффициенты объёма и цены для строки отчёта об отклонениях.</summary>
+    private static (decimal Quantity, decimal Price) FactorsFor(
+        DeviationKind kind,
+        bool overrun,
+        int index) => (overrun, kind) switch
+        {
+            (false, DeviationKind.Normal) => NormalFactors[index % NormalFactors.Length],
+            (false, DeviationKind.Warning) => WarningFactors[index % WarningFactors.Length],
+            (false, _) => CriticalFactors[index % CriticalFactors.Length],
+            (true, DeviationKind.Normal) => OverrunNormalFactors[index % OverrunNormalFactors.Length],
+            (true, DeviationKind.Warning) => OverrunWarningFactors[index % OverrunWarningFactors.Length],
+            _ => OverrunCriticalFactors[index % OverrunCriticalFactors.Length]
+        };
 
     private static string YearSuffix(DateTime date) => date.ToString("yy");
 
@@ -859,7 +945,7 @@ public static class DemoDataSeeder
                 ("ПЕС-МЫТ", "Фундамент", 1800m),
                 ("ЩЕБ-5-20", "Фундамент", 1500m)),
 
-            Create("ОБ-2025-01", "СМ-02/25", "Смета на отделочные работы", today.AddMonths(-1), EstimateStatus.OnReview,
+            Create("ОБ-2025-01", "СМ-02/25", "Смета на отделочные работы", today.AddMonths(-1), EstimateStatus.Archived,
                 ("ГКЛ-12.5", "Отделка", 6400m),
                 ("ПРОФ-CD60", "Отделка", 8200m),
                 ("МВ-100", "Отделка", 5400m),
@@ -975,7 +1061,7 @@ public static class DemoDataSeeder
                 ("ГКЛ-12.5", "Отделка", 1200m),
                 ("ПРОФ-CD60", "Отделка", 1500m)),
 
-            Create("ОБ-2025-09", "СМ-95/26", "Смета на кровлю торговых павильонов", today.AddMonths(-8), EstimateStatus.Approved,
+            Create("ОБ-2025-09", "СМ-95/26", "Смета на кровлю торговых павильонов", today.AddMonths(-8), EstimateStatus.Archived,
                 ("ОСБ-18", "Кровля", 520m),
                 ("РУБ-350", "Кровля", 460m),
                 ("МВ-100", "Кровля", 980m),
@@ -1023,7 +1109,7 @@ public static class DemoDataSeeder
                 ("РУБ-350", "Кровля", 210m),
                 ("ПЕНА-750", "Кровля", 180m)),
 
-            Create("ОБ-2025-06", "СМ-34/26", "Смета на устройство фасада", today.AddMonths(-4), EstimateStatus.OnReview,
+            Create("ОБ-2025-06", "СМ-34/26", "Смета на устройство фасада", today.AddMonths(-4), EstimateStatus.Archived,
                 ("КРАС-ФАС", "Фасад", 640m),
                 ("МВ-100", "Фасад", 760m),
                 ("ПРОФ-CD60", "Фасад", 520m)),
@@ -1038,7 +1124,7 @@ public static class DemoDataSeeder
                 ("ПЕС-МЫТ", "Кладка", 620m),
                 ("БЛОК-D600", "Стены", 340m)),
 
-            Create("ОБ-2025-05", "СМ-44/25", "Смета на инженерные сети", today.AddMonths(-5), EstimateStatus.OnReview,
+            Create("ОБ-2025-05", "СМ-44/25", "Смета на инженерные сети", today.AddMonths(-5), EstimateStatus.Archived,
                 ("КАБ-3x2.5", "Электрика", 2400m),
                 ("ПРОФ-CD60", "Электрика", 320m),
                 ("ЦЕМ-500", "Стяжка", 3800m)),
@@ -1070,7 +1156,7 @@ public static class DemoDataSeeder
                 ("ПРОФ-CD60", "Перегородки", 760m),
                 ("МВ-100", "Перегородки", 420m)),
 
-            Create("ОБ-2025-06", "СМ-35/26", "Смета на благоустройство территории", today.AddMonths(-8), EstimateStatus.Approved,
+            Create("ОБ-2025-06", "СМ-35/26", "Смета на благоустройство территории", today.AddMonths(-8), EstimateStatus.Archived,
                 ("ПЕС-МЫТ", "Основания", 480m),
                 ("ЩЕБ-5-20", "Основания", 360m),
                 ("КИР-1НФ", "Благоустройство", 18000m))
