@@ -15,24 +15,56 @@ public static class DemoDataSeeder
 {
     private const int Seed = 20251105;
 
-    // Большинство смет укладывается в план с небольшой экономией: расход 0,95…1,00 от
-    // планового объёма и цена 0,97…1,00 от справочной, работы закрываются на 90–94 %.
-    // Отклонения по строкам остаются в пределах 8 %, то есть попадают в «норму» и
-    // «внимание», а не в «критично» (порог — 10 %).
-    private static readonly decimal[] QuantityFactors =
-        { 0.98m, 0.95m, 1.00m, 0.97m, 0.96m, 0.99m, 0.95m, 0.98m, 0.96m, 1.00m, 0.97m, 0.95m, 0.99m, 0.98m };
+    // Демонстрационный набор построен так, чтобы отчёт об отклонениях выглядел живым:
+    // большая часть строк — «норма» (до 5 %), часть — «внимание» (5–10 %), меньшая часть —
+    // «критично» (10 % и более). Шаблон задан в DeviationKindFor: на 69 строк набора
+    // получается 35 «норма», 22 «внимание» и 12 «критично» — экономия по большинству
+    // позиций и заметные отклонения по отдельным материалам.
+    private static readonly (decimal Quantity, decimal Price)[] NormalFactors =
+    {
+        (0.98m, 1.00m), (0.97m, 0.99m), (0.99m, 1.01m), (0.98m, 1.00m),
+        (0.96m, 0.99m), (0.99m, 1.00m), (0.97m, 1.01m)
+    };
 
-    private static readonly decimal[] PriceFactors =
-        { 0.98m, 1.00m, 0.97m, 0.99m, 0.98m, 1.00m, 0.99m, 0.97m, 1.00m, 0.98m };
+    private static readonly (decimal Quantity, decimal Price)[] WarningFactors =
+    {
+        (0.93m, 0.99m), (0.92m, 0.99m), (0.95m, 0.97m),
+        (1.04m, 1.01m), (0.94m, 0.98m), (0.91m, 1.00m)
+    };
 
-    // Каждая шестая смета в работе — с небольшим перерасходом: объём выше плана на 2–5 %,
-    // цена на уровне справочной. Так в демонстрации видно и экономию, и объект «в минусе»,
-    // но без критических отклонений.
-    private static readonly decimal[] OverrunQuantityFactors =
-        { 1.03m, 1.05m, 1.02m, 1.04m, 1.03m, 1.05m, 1.02m, 1.04m };
+    private static readonly (decimal Quantity, decimal Price)[] CriticalFactors =
+    {
+        (0.87m, 0.98m), (0.85m, 1.00m), (1.12m, 1.00m),
+        (0.88m, 0.96m), (1.08m, 1.04m), (0.84m, 1.01m)
+    };
 
-    private static readonly decimal[] OverrunPriceFactors =
-        { 1.00m, 1.01m, 0.99m, 1.00m, 1.01m, 0.99m };
+    // Те же уровни для сметы, которая уходит в небольшой перерасход: экономии нет,
+    // отклонения смещены вверх — объект виден «в минусе» на панели управления.
+    private static readonly (decimal Quantity, decimal Price)[] OverrunNormalFactors =
+    {
+        (1.01m, 1.00m), (1.02m, 0.99m), (1.01m, 1.01m), (1.02m, 1.00m),
+        (1.00m, 1.01m), (1.01m, 1.01m), (1.02m, 1.00m)
+    };
+
+    private static readonly (decimal Quantity, decimal Price)[] OverrunWarningFactors =
+    {
+        (1.04m, 1.00m), (1.02m, 1.03m), (1.01m, 1.04m),
+        (1.05m, 1.00m), (1.03m, 1.02m), (1.06m, 0.99m)
+    };
+
+    private static readonly (decimal Quantity, decimal Price)[] OverrunCriticalFactors =
+    {
+        (1.11m, 1.00m), (1.08m, 1.03m), (1.09m, 1.02m),
+        (1.12m, 0.99m), (1.07m, 1.05m), (1.13m, 0.98m)
+    };
+
+    /// <summary>Уровень отклонения строки отчёта, повторяющий классификацию сервиса анализа.</summary>
+    private enum DeviationKind
+    {
+        Normal,
+        Warning,
+        Critical
+    }
 
     private static readonly string[] LowStockCodes = { "ПЕНА-750", "КАБ-3x2.5" };
 
@@ -83,6 +115,9 @@ public static class DemoDataSeeder
         var documentIndex = 1;
         var inWorkIndex = 0;
 
+        // Сквозной номер строки отчёта об отклонениях — задаёт уровень отклонения.
+        var rowIndex = 0;
+
         foreach (var estimate in estimates)
         {
             // Сметы будущих работ ещё не исполнялись — расхода материалов по ним нет.
@@ -97,17 +132,14 @@ public static class DemoDataSeeder
             var overrun = IsOverrunEstimate(inWorkIndex);
             inWorkIndex++;
 
-            var quantitySet = overrun ? OverrunQuantityFactors : QuantityFactors;
-            var priceSet = overrun ? OverrunPriceFactors : PriceFactors;
-
             foreach (var item in estimate.Items)
             {
                 if (item.Material is null) continue;
 
                 var materialId = item.Material.Id;
 
-                var factor = quantitySet[documentIndex % quantitySet.Length];
-                var priceFactor = priceSet[documentIndex % priceSet.Length];
+                var (factor, priceFactor) = FactorsFor(DeviationKindFor(rowIndex), overrun, rowIndex);
+                rowIndex++;
                 var total = Math.Round(item.PlannedQuantity * factor, 3);
                 var parts = 2 + documentIndex % 2;
                 var unitPrice = Math.Round(item.Material.Price * priceFactor, 2);
@@ -192,13 +224,14 @@ public static class DemoDataSeeder
         foreach (var estimate in inWork)
         {
             // Первый акт закрывает 60 % плана, второй — остаток: обычная смета выходит на
-            // 90–94 % плана, «перерасходная» — на 97–100 %. Если бы оба акта давали ровно
-            // по половине, факт по работам всегда совпадал бы с планом.
+            // 90–94 % плана, «перерасходная» — на 93–96 % (перерасход у неё складывается из
+            // материалов). Если бы оба акта давали ровно по половине, факт по работам
+            // всегда совпадал бы с планом.
             var overrun = IsOverrunEstimate(inWorkIndex);
             inWorkIndex++;
 
             var secondShare = overrun
-                ? Math.Round(0.37m + (decimal)random.NextDouble() * 0.03m, 3)
+                ? Math.Round(0.33m + (decimal)random.NextDouble() * 0.03m, 3)
                 : Math.Round(0.30m + (decimal)random.NextDouble() * 0.04m, 3);
 
             var parts = new[] { (Share: 0.6m, DaysAgo: 55), (Share: secondShare, DaysAgo: 3) };
@@ -277,6 +310,31 @@ public static class DemoDataSeeder
 
     /// <summary>Каждая шестая смета в работе показывает небольшой перерасход.</summary>
     private static bool IsOverrunEstimate(int inWorkIndex) => inWorkIndex % 6 == 4;
+
+    /// <summary>
+    /// Сквозной шаблон отклонений: чётные строки отчёта — «норма», из нечётных каждые
+    /// семнадцать дают одиннадцать «внимание» и шесть «критично».
+    /// </summary>
+    private static DeviationKind DeviationKindFor(int rowIndex)
+    {
+        if (rowIndex % 2 == 0) return DeviationKind.Normal;
+
+        return (rowIndex - 1) / 2 % 17 >= 11 ? DeviationKind.Critical : DeviationKind.Warning;
+    }
+
+    /// <summary>Коэффициенты объёма и цены для строки отчёта об отклонениях.</summary>
+    private static (decimal Quantity, decimal Price) FactorsFor(
+        DeviationKind kind,
+        bool overrun,
+        int index) => (overrun, kind) switch
+        {
+            (false, DeviationKind.Normal) => NormalFactors[index % NormalFactors.Length],
+            (false, DeviationKind.Warning) => WarningFactors[index % WarningFactors.Length],
+            (false, _) => CriticalFactors[index % CriticalFactors.Length],
+            (true, DeviationKind.Normal) => OverrunNormalFactors[index % OverrunNormalFactors.Length],
+            (true, DeviationKind.Warning) => OverrunWarningFactors[index % OverrunWarningFactors.Length],
+            _ => OverrunCriticalFactors[index % OverrunCriticalFactors.Length]
+        };
 
     private static string YearSuffix(DateTime date) => date.ToString("yy");
 
