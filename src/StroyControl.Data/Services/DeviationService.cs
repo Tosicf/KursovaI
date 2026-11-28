@@ -33,11 +33,13 @@ public sealed class DeviationService : IDeviationService
 
         var estimates = await estimatesQuery.ToListAsync(cancellationToken);
 
-        // Факт берём только по тем же сметам в работе: списания по черновикам и
-        // архивным сметам — исторические записи, в анализ отклонений они не попадают.
+        // Факт берём только по тем же сметам в работе и только из актов выполненных работ:
+        // ручные списания больше не оформляются, а старые записи без акта в факт не входят.
         var usageQuery = db.MaterialUsages
             .AsNoTracking()
-            .Where(u => u.Estimate != null && u.Estimate.Status == EstimateStatus.InWork);
+            .Where(u => u.Estimate != null
+                        && u.Estimate.Status == EstimateStatus.InWork
+                        && u.WorkCompletionId != null);
         if (projectId.HasValue)
             usageQuery = usageQuery.Where(u => u.ProjectId == projectId.Value);
 

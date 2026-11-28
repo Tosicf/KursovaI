@@ -133,16 +133,26 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     /// </summary>
     public string MaterialsActualHint => SelectedEstimate is null || !SelectedEstimate.IsInWork
         ? string.Empty
-        : $"{L.T("в т.ч. по актам")} {MaterialsActualFromActs:N2} · {L.T("прочие списания")} {MaterialsActualManual:N2}";
+        : MaterialsActualManual > 0m
+            ? $"{L.T("только по актам")}: материалы {MaterialsActualFromActs:N2} · {L.T("вне актов (не входит в факт)")} {MaterialsActualManual:N2}"
+            : $"{L.T("по актам выполненных работ")}";
+
+    /// <summary>
+    /// Факт по смете формируют только акты выполненных работ. Ручные списания, сделанные
+    /// до этого правила, остаются в журнале «Списания», но в стоимость не входят —
+    /// подсказка объясняет расхождение.
+    /// </summary>
+    public string ActualFactRuleHint => L.T("Факт собирается только по актам выполненных работ; ручные списания в факт не входят.");
 
     /// <summary>Подробная расшифровка фактических затрат для подсказки.</summary>
     public string ActualCostTooltip => SelectedEstimate is null || !SelectedEstimate.IsInWork
         ? L.T("Факт не собирается: смета не в работе")
-        : $"{L.T("Материалы")}: {MaterialsActualCost:N2} BYN{Environment.NewLine}" +
-          $"   {L.T("по актам работ")}: {MaterialsActualFromActs:N2} BYN{Environment.NewLine}" +
-          $"   {L.T("ручные списания")}: {MaterialsActualManual:N2} BYN{Environment.NewLine}" +
-          $"{L.T("Работы")}: {WorksActualCost:N2} BYN{Environment.NewLine}" +
-          $"{L.T("Итого")}: {ActualCost:N2} BYN";
+        : $"{L.T("Материалы по актам")}: {MaterialsActualFromActs:N2} BYN{Environment.NewLine}" +
+          $"{L.T("Работы по актам")}: {WorksActualCost:N2} BYN{Environment.NewLine}" +
+          $"{L.T("Итого")}: {ActualCost:N2} BYN{Environment.NewLine}{Environment.NewLine}" +
+          (MaterialsActualManual > 0m
+              ? $"{L.T("Вне актов (в факт не входит)")}: {MaterialsActualManual:N2} BYN"
+              : L.T("Все списания оформлены актами"));
 
     /// <summary>Расшифровка факта: сколько пришлось на материалы, работы и сколько актов.</summary>
     public string ActualBreakdownDisplay => SelectedEstimate is null || !SelectedEstimate.IsInWork
@@ -202,7 +212,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     public string PlanFactHint => SelectedEstimate is null
         ? "Выберите смету из списка"
         : SelectedEstimate.IsInWork
-            ? "Смета в работе: план сравнивается с фактом по актам работ и списаниям"
+            ? L.T("Смета в работе: план сравнивается с фактом по актам выполненных работ")
             : SelectedEstimate.IsArchived
                 ? "Смета в архиве: сравнение плана и факта доступно только для просмотра"
                 : "Переведите смету в работу, чтобы сравнивать план и факт";
@@ -505,9 +515,11 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         {
             var usages = _usageCache.Where(u => u.EstimateId == estimate.Id).ToList();
 
+            // Факт — только списания из актов выполненных работ: ручные списания больше
+            // не оформляются, а старые записи остаются справочными.
             MaterialsActualFromActs = usages.Where(u => u.IsFromWorkCompletion).Sum(u => u.Cost);
             MaterialsActualManual = usages.Where(u => !u.IsFromWorkCompletion).Sum(u => u.Cost);
-            MaterialsActualCost = MaterialsActualFromActs + MaterialsActualManual;
+            MaterialsActualCost = MaterialsActualFromActs;
             WorksActualCost = _completionCache.Where(c => c.EstimateId == estimate.Id).Sum(c => c.WorksCost);
         }
 
@@ -516,6 +528,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActualBreakdownDisplay));
         OnPropertyChanged(nameof(MaterialsActualHint));
         OnPropertyChanged(nameof(ActualCostTooltip));
+        OnPropertyChanged(nameof(ActualFactRuleHint));
     }
 
     /// <summary>
@@ -933,6 +946,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActualBreakdownDisplay));
         OnPropertyChanged(nameof(MaterialsActualHint));
         OnPropertyChanged(nameof(ActualCostTooltip));
+        OnPropertyChanged(nameof(ActualFactRuleHint));
         OnPropertyChanged(nameof(StatusHint));
         OnPropertyChanged(nameof(PlanFactHint));
     }

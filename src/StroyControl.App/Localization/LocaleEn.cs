@@ -537,6 +537,18 @@ public static class LocaleEn
         ["Добавить такую же строку с другой ценой (другой поставщик)"] = "Add the same row at another price (another supplier)",
         ["Позиция сметы повторяется с той же ценой: измените цену или удалите лишнюю строку."] = "The estimate item repeats at the same price: change the price or delete the extra row.",
         ["Материал повторяется с той же ценой: измените цену или удалите лишнюю строку."] = "The material repeats at the same price: change the price or delete the extra row.",
-        ["Акт учитывает объём работ и списывает материалы со склада. «Итого» относится только к этому документу: ручные списания по смете в акт не входят, поэтому факт в карточке сметы может быть больше"] = "The act records the work volume and writes materials off the warehouse. Its total covers this document only: manual write-offs for the estimate are not included, so the estimate card fact may be higher."
+        ["Акт учитывает объём работ и списывает материалы со склада. «Итого» относится только к этому документу: ручные списания по смете в акт не входят, поэтому факт в карточке сметы может быть больше"] = "The act records the work volume and writes materials off the warehouse. Its total covers this document only: manual write-offs for the estimate are not included, so the estimate card fact may be higher.",
+        ["только по актам"] = "acts only",
+        ["вне актов (не входит в факт)"] = "outside acts (not counted)",
+        ["по актам выполненных работ"] = "by work completion acts",
+        ["Факт собирается только по актам выполненных работ; ручные списания в факт не входят."] = "Actual costs are collected only from work completion acts; manual write-offs are not counted.",
+        ["Материалы по актам"] = "Materials by acts",
+        ["Работы по актам"] = "Works by acts",
+        ["Вне актов (в факт не входит)"] = "Outside acts (not counted)",
+        ["Все списания оформлены актами"] = "All write-offs are documented by acts",
+        ["Смета в работе: план сравнивается с фактом по актам выполненных работ"] = "Estimate in work: the plan is compared with actuals from work completion acts",
+        ["Списания формируются актами выполненных работ: журнал доступен только для просмотра, фильтрации и выгрузки."] = "Write-offs are created by work completion acts: this journal is view-only (browse, filter, export).",
+        ["Материалы списываются актом выполненных работ: оформите акт, и расход появится здесь."] = "Materials are written off by a work completion act: create an act and the write-off appears here.",
+        ["Акт учитывает объём работ и списывает материалы со склада: его сумма и есть фактические затраты по смете"] = "The act records the work volume and writes materials off the warehouse: its total is the actual cost of the estimate"
     };
 }

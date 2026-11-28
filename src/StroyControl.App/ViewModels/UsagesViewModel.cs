@@ -17,32 +17,26 @@ public sealed partial class UsagesViewModel : ViewModelBase
     public const string AllProjects = "Все объекты";
 
     private readonly IUsageRepository _usages;
-    private readonly IInventoryService _inventory;
     private readonly IProjectRepository _projects;
     private readonly IMaterialRepository _materials;
     private readonly IEstimateRepository _estimates;
     private readonly IDialogService _dialogs;
     private readonly IToastService _toasts;
-    private readonly ISessionService _session;
 
     public UsagesViewModel(
         IUsageRepository usages,
-        IInventoryService inventory,
         IProjectRepository projects,
         IMaterialRepository materials,
         IEstimateRepository estimates,
         IDialogService dialogs,
-        IToastService toasts,
-        ISessionService session)
+        IToastService toasts)
     {
         _usages = usages;
-        _inventory = inventory;
         _projects = projects;
         _materials = materials;
         _estimates = estimates;
         _dialogs = dialogs;
         _toasts = toasts;
-        _session = session;
 
         ItemsView = CollectionViewSource.GetDefaultView(Items);
         ItemsView.Filter = FilterItem;
@@ -69,7 +63,11 @@ public sealed partial class UsagesViewModel : ViewModelBase
     /// <summary>Период списка: списания группируются по месяцу акта расхода.</summary>
     public PeriodFilterViewModel Period { get; }
 
-    public bool CanEdit => _session.CanEditUsages;
+    /// <summary>
+    /// Страница работает только на просмотр: списания формируются актами выполненных работ,
+    /// поэтому ручное оформление и правка из журнала отключены.
+    /// </summary>
+    public string ReadOnlyHint => L.T("Списания формируются актами выполненных работ: журнал доступен только для просмотра, фильтрации и выгрузки.");
 
     public bool IsEmpty => Items.Count == 0;
 
@@ -157,115 +155,6 @@ public sealed partial class UsagesViewModel : ViewModelBase
             _toasts.Error("Списания", ErrorMessage);
     }
 
-    [RelayCommand]
-    private async Task AddAsync()
-    {
-        if (!CanEdit)
-        {
-            _toasts.Info("Недостаточно прав", "Текущая роль работает в режиме просмотра.");
-            return;
-        }
-
-        await RefreshMaterialsAsync();
-
-        if (Projects.Count == 0 || Materials.Count == 0)
-        {
-            _toasts.Error("Недостаточно данных", "Сначала заполните справочники объектов и материалов.");
-            return;
-        }
-
-        var entity = _dialogs.EditUsage(null, Projects, Materials, Estimates, _session.CurrentUser?.Id);
-        if (entity is null) return;
-
-        AttachReferences(entity);
-
-        try
-        {
-            var created = await _inventory.CreateUsageAsync(entity);
-            AttachReferences(created);
-            created.CreatedBy = _session.CurrentUser;
-            Items.Insert(0, created);
-            SelectedUsage = created;
-            Period.Rebuild(Items.Select(u => (DateTime?)u.Date));
-            ApplyFilter();
-            _toasts.Success("Списание оформлено", $"{created.MaterialName} · {created.Quantity:N2} {created.UnitDisplay}");
-
-            // Акт формируется в момент списания материала: сразу после сохранения
-            // остатки уже уменьшены, поэтому печатная форма открывается автоматически.
-            _dialogs.ShowUsageAct(created);
-        }
-        catch (Exception ex)
-        {
-            _toasts.Error("Не удалось оформить списание", ex.Message);
-        }
-    }
-
-    [RelayCommand]
-    private async Task EditAsync(MaterialUsage? usage)
-    {
-        if (!CanEdit || usage is null) return;
-
-        await RefreshMaterialsAsync();
-
-        var updated = _dialogs.EditUsage(usage, Projects, Materials, Estimates, _session.CurrentUser?.Id);
-        if (updated is null) return;
-
-        var index = Items.IndexOf(usage);
-        if (index < 0) return;
-
-        updated.CreatedBy = usage.CreatedBy;
-        AttachReferences(updated);
-        Items[index] = updated;
-        UpdateStatistics();
-
-        try
-        {
-            await _inventory.UpdateUsageAsync(updated);
-
-            // Акт мог перейти в другой месяц — период и порядок пересобираются.
-            Period.Rebuild(Items.Select(u => (DateTime?)u.Date));
-            ApplyFilter();
-            _toasts.Success("Списание изменено", "Остатки пересчитаны");
-        }
-        catch (Exception ex)
-        {
-            Items[index] = usage;
-            UpdateStatistics();
-            _toasts.Error("Не удалось изменить списание", ex.Message);
-        }
-    }
-
-    [RelayCommand]
-    private async Task DeleteAsync(MaterialUsage? usage)
-    {
-        if (!CanEdit || usage is null) return;
-
-        var confirmed = _dialogs.Confirm(
-            "Удалить списание?",
-            $"Акт {usage.DocumentNumber} будет удалён. Материал вернётся на склад, отчёт об отклонениях пересчитается.",
-            "Удалить списание");
-
-        if (!confirmed) return;
-
-        var index = Items.IndexOf(usage);
-        Items.Remove(usage);
-        UpdateStatistics();
-
-        try
-        {
-            await _inventory.DeleteUsageAsync(usage.Id);
-            _toasts.Success("Списание удалено", usage.DocumentNumber);
-        }
-        catch (Exception ex)
-        {
-            if (index >= 0 && index <= Items.Count)
-                Items.Insert(index, usage);
-
-            UpdateStatistics();
-            _toasts.Error("Не удалось удалить списание", ex.Message);
-        }
-    }
-
     /// <summary>
     /// Печать акта списания: по выбранной в списке строке или по переданной
     /// контекстным меню. Печатная форма собирается из сохранённых данных,
@@ -289,13 +178,6 @@ public sealed partial class UsagesViewModel : ViewModelBase
         {
             _toasts.Error("Не удалось открыть акт списания", ex.Message);
         }
-    }
-
-    private void AttachReferences(MaterialUsage usage)
-    {
-        usage.Project = Projects.FirstOrDefault(p => p.Id == usage.ProjectId);
-        usage.Material = Materials.FirstOrDefault(m => m.Id == usage.MaterialId);
-        usage.Estimate = Estimates.FirstOrDefault(e => e.Id == usage.EstimateId);
     }
 
     private bool FilterItem(object item)
@@ -333,24 +215,5 @@ public sealed partial class UsagesViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProjectsCovered));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsFilteredEmpty));
-    }
-
-    /// <summary>
-    /// Перечитывает справочник материалов из БД перед открытием диалога: цены должны быть
-    /// актуальными, иначе в форму подставится устаревшая цена из кэша страницы.
-    /// </summary>
-    private async Task RefreshMaterialsAsync()
-    {
-        try
-        {
-            var materials = await _materials.GetAllWithSupplierAsync();
-            Materials.Clear();
-            foreach (var material in materials.Where(m => m.IsActive))
-                Materials.Add(material);
-        }
-        catch
-        {
-            // Связь недоступна — работаем с уже загруженным справочником.
-        }
     }
 }
