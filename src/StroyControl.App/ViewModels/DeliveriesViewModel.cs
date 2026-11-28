@@ -75,11 +75,14 @@ public sealed partial class DeliveriesViewModel : ViewModelBase
 
     public bool IsFilteredEmpty => Items.Count > 0 && VisibleCount == 0;
 
-    public int TotalCount => Items.Count;
+    /// <summary>Итоги — по видимым строкам: шапка должна совпадать с фильтром периода.</summary>
+    private IReadOnlyList<Delivery> VisibleItems => ItemsView.Cast<Delivery>().ToList();
 
-    public string TotalValueDisplay => Items.Sum(d => d.Total).ToString("N2") + " BYN";
+    public int TotalCount => VisibleItems.Count;
 
-    public int TotalPositions => Items.Sum(d => d.ItemsCount);
+    public string TotalValueDisplay => VisibleItems.Sum(d => d.Total).ToString("N2") + " BYN";
+
+    public int TotalPositions => VisibleItems.Sum(d => d.ItemsCount);
 
     public string LastDeliveryDisplay => Items.Count == 0 ? "—" : Items.Max(d => d.Date).ToString("dd.MM.yyyy");
 
