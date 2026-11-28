@@ -139,7 +139,7 @@ public static class DemoDataSeeder
 
         // Акты выполненных работ: фактический объём работ по сметам в работе. Строки
         // материалов этих актов — уже существующие списания, привязанные к документу.
-        await SeedWorkCompletionsAsync(db, estimates, usages, users, today, cancellationToken);
+        await SeedWorkCompletionsAsync(db, estimates, usages, users, random, today, cancellationToken);
 
         await UpdateStockAsync(db, materials, cancellationToken);
     }
@@ -154,6 +154,7 @@ public static class DemoDataSeeder
         List<Estimate> estimates,
         List<MaterialUsage> usages,
         List<User> users,
+        Random random,
         DateTime today,
         CancellationToken cancellationToken)
     {
@@ -163,7 +164,11 @@ public static class DemoDataSeeder
 
         if (inWork.Count == 0) return;
 
-        var parts = new[] { (Share: 0.6m, DaysAgo: 42), (Share: 0.4m, DaysAgo: 9) };
+        // Первый акт закрывает 60 % плана, второй — 32…40 %: если бы оба давали ровно
+        // по половине, факт по работам всегда совпадал бы с планом и анализ отклонений
+        // выглядел бы искусственно.
+        var secondShare = Math.Round(0.32m + (decimal)random.NextDouble() * 0.08m, 3);
+        var parts = new[] { (Share: 0.6m, DaysAgo: 42), (Share: secondShare, DaysAgo: 9) };
         var documentIndex = 1;
 
         foreach (var estimate in inWork)
@@ -864,7 +869,7 @@ public static class DemoDataSeeder
                 ("КАБ-3x2.5", "Электрика", 4200m),
                 ("ПЕНА-750", "Электрика", 180m)),
 
-            Create("ОБ-2024-07", "СМ-21/24", "Смета на каркас и кровлю", today.AddMonths(-24), EstimateStatus.Approved,
+            Create("ОБ-2024-07", "СМ-21/24", "Смета на каркас и кровлю", today.AddMonths(-24), EstimateStatus.InWork,
                 ("АРМ-500-12", "Каркас", 310000m),
                 ("БЕТ-B25", "Каркас", 5200m),
                 ("ЩЕБ-5-20", "Основания", 2600m),
@@ -904,7 +909,7 @@ public static class DemoDataSeeder
                 ("КРАС-ФАС", "Отделка", 1200m),
                 ("МВ-100", "Отделка", 1600m)),
 
-            Create("ОБ-2026-03", "СМ-61/26", "Смета на замену котельного оборудования", today.AddMonths(-1), EstimateStatus.OnReview,
+            Create("ОБ-2026-03", "СМ-61/26", "Смета на замену котельного оборудования", today.AddMonths(-1), EstimateStatus.InWork,
                 ("АРМ-500-12", "Каркас", 18000m),
                 ("ЦЕМ-500", "Фундамент", 2400m),
                 ("КАБ-3x2.5", "Электрика", 900m)),
@@ -966,7 +971,7 @@ public static class DemoDataSeeder
                 ("МВ-100", "Кровля", 980m),
                 ("ПРОФ-CD60", "Отделка", 640m)),
 
-            Create("ОБ-2025-08", "СМ-93/25", "Смета на пристройку спортзала", today.AddMonths(-12), EstimateStatus.Approved,
+            Create("ОБ-2025-08", "СМ-93/25", "Смета на пристройку спортзала", today.AddMonths(-12), EstimateStatus.InWork,
                 ("КИР-1НФ", "Кладка", 86000m),
                 ("ЦЕМ-500", "Кладка", 3900m),
                 ("АРМ-500-12", "Каркас", 26000m),
@@ -1003,7 +1008,7 @@ public static class DemoDataSeeder
                 ("МВ-100", "Изоляция", 640m),
                 ("ЦЕМ-500", "Кладка", 1400m)),
 
-            Create("ОБ-2025-07", "СМ-83/26", "Смета на кровлю дома", today.AddMonths(-3), EstimateStatus.Approved,
+            Create("ОБ-2025-07", "СМ-83/26", "Смета на кровлю дома", today.AddMonths(-3), EstimateStatus.InWork,
                 ("ОСБ-18", "Кровля", 260m),
                 ("РУБ-350", "Кровля", 210m),
                 ("ПЕНА-750", "Кровля", 180m)),
@@ -1013,7 +1018,7 @@ public static class DemoDataSeeder
                 ("МВ-100", "Фасад", 760m),
                 ("ПРОФ-CD60", "Фасад", 520m)),
 
-            Create("ОБ-2025-09", "СМ-96/26", "Смета на электрику павильонов", today.AddMonths(-4), EstimateStatus.Approved,
+            Create("ОБ-2025-09", "СМ-96/26", "Смета на электрику павильонов", today.AddMonths(-4), EstimateStatus.InWork,
                 ("КАБ-3x2.5", "Электрика", 3200m),
                 ("ПРОФ-CD60", "Электрика", 260m)),
 
@@ -1028,7 +1033,7 @@ public static class DemoDataSeeder
                 ("ПРОФ-CD60", "Электрика", 320m),
                 ("ЦЕМ-500", "Стяжка", 3800m)),
 
-            Create("ОБ-2026-01", "СМ-72/26", "Смета на нулевой цикл", today.AddMonths(-5), EstimateStatus.Approved,
+            Create("ОБ-2026-01", "СМ-72/26", "Смета на нулевой цикл", today.AddMonths(-5), EstimateStatus.InWork,
                 ("БЕТ-B25", "Фундамент", 1240m),
                 ("АРМ-500-12", "Фундамент", 68000m),
                 ("ЩЕБ-5-20", "Основания", 820m),
