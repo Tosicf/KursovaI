@@ -776,15 +776,24 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTemplateColumn Header="" Width="44">
+                        <DataGridTemplateColumn Header="" Width="76">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource IconButton}" Width="28" Height="28" Margin="0,0,4,0"
+                                            ToolTip="{loc:Tr 'Добавить такую же строку с другой ценой (другой поставщик)'}"
+                                            Command="{Binding DataContext.DuplicateWorkCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}">
+                                        <Path Data="{StaticResource IconCopy}" Stroke="{DynamicResource AccentBrush}"
+                                              StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
+                                    </Button>
                                     <Button Style="{StaticResource IconButton}" Width="28" Height="28" ToolTip="{loc:Tr 'Удалить строку'}"
                                             Command="{Binding DataContext.RemoveWorkCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}">
                                         <Path Data="{StaticResource IconTrash}" Stroke="{DynamicResource DangerBrush}"
                                               StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
                                     </Button>
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -872,15 +881,24 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTemplateColumn Header="" Width="44">
+                        <DataGridTemplateColumn Header="" Width="76">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource IconButton}" Width="28" Height="28" Margin="0,0,4,0"
+                                            ToolTip="{loc:Tr 'Добавить такую же строку с другой ценой (другой поставщик)'}"
+                                            Command="{Binding DataContext.DuplicateMaterialCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}">
+                                        <Path Data="{StaticResource IconCopy}" Stroke="{DynamicResource AccentBrush}"
+                                              StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
+                                    </Button>
                                     <Button Style="{StaticResource IconButton}" Width="28" Height="28" ToolTip="{loc:Tr 'Удалить строку'}"
                                             Command="{Binding DataContext.RemoveMaterialCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}">
                                         <Path Data="{StaticResource IconTrash}" Stroke="{DynamicResource DangerBrush}"
                                               StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
                                     </Button>
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

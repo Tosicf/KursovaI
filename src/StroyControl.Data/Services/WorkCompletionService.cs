@@ -268,12 +268,14 @@ public sealed class WorkCompletionService : IWorkCompletionService
                 Quantity = Math.Round(i.Quantity, 3),
                 UnitPrice = Math.Round(i.UnitPrice, 2)
             })
-            .GroupBy(i => i.EstimateItemId)
+            // Одна позиция может встречаться несколько раз с разными ценами: так учитывается
+            // закупка у разных поставщиков. Сливаются только строки с одинаковой ценой.
+            .GroupBy(i => (i.EstimateItemId, i.UnitPrice))
             .Select(g => new WorkCompletionItem
             {
-                EstimateItemId = g.Key,
-                Quantity = g.Sum(i => i.Quantity),
-                UnitPrice = g.First().UnitPrice
+                EstimateItemId = g.Key.EstimateItemId,
+                UnitPrice = g.Key.UnitPrice,
+                Quantity = g.Sum(i => i.Quantity)
             })
             .ToList();
 
@@ -287,13 +289,15 @@ public sealed class WorkCompletionService : IWorkCompletionService
                 Quantity = Math.Round(u.Quantity, 3),
                 UnitPrice = Math.Round(u.UnitPrice, 2)
             })
-            .GroupBy(u => (u.MaterialId, u.EstimateItemId))
+            // Материал может быть куплен у разных поставщиков по разной цене — такие строки
+            // сохраняются отдельно, сливаются только полностью одинаковые.
+            .GroupBy(u => (u.MaterialId, u.EstimateItemId, u.UnitPrice))
             .Select(g => new MaterialUsage
             {
                 MaterialId = g.Key.MaterialId,
                 EstimateItemId = g.Key.EstimateItemId,
-                Quantity = g.Sum(u => u.Quantity),
-                UnitPrice = g.First().UnitPrice
+                UnitPrice = g.Key.UnitPrice,
+                Quantity = g.Sum(u => u.Quantity)
             })
             .ToList();
 
