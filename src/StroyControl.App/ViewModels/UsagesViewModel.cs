@@ -73,15 +73,22 @@ public sealed partial class UsagesViewModel : ViewModelBase
 
     public bool IsFilteredEmpty => Items.Count > 0 && VisibleCount == 0;
 
-    public int TotalCount => Items.Count;
+    /// <summary>
+    /// Итоги считаются по видимым строкам: цифры в шапке должны совпадать с тем, что
+    /// показано в списке за выбранный период, иначе пустой ноябрь выглядел бы как
+    /// «139 актов, но ни одного документа».
+    /// </summary>
+    private IReadOnlyList<MaterialUsage> VisibleItems => ItemsView.Cast<MaterialUsage>().ToList();
 
-    public string TotalCostDisplay => Items.Sum(u => u.Cost).ToString("N2") + " BYN";
+    public int TotalCount => VisibleItems.Count;
 
-    public string TotalQuantityDisplay => Items.Count == 0
+    public string TotalCostDisplay => VisibleItems.Sum(u => u.Cost).ToString("N2") + " BYN";
+
+    public string TotalQuantityDisplay => VisibleItems.Count == 0
         ? "—"
-        : Items.Sum(u => u.Quantity).ToString("N2");
+        : VisibleItems.Sum(u => u.Quantity).ToString("N2");
 
-    public int ProjectsCovered => Items.Select(u => u.ProjectId).Distinct().Count();
+    public int ProjectsCovered => VisibleItems.Select(u => u.ProjectId).Distinct().Count();
 
     [ObservableProperty]
     private string searchText = string.Empty;

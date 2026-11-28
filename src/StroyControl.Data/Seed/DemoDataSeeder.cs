@@ -15,11 +15,15 @@ public static class DemoDataSeeder
 {
     private const int Seed = 20251105;
 
+    // Демонстрационный набор показывает экономию: расход материалов и закупочные цены
+    // держатся ниже плановых (0,84…0,97 от объёма и 0,94…1,02 от цены), а работы
+    // закрываются на 86–94 % плана. Иначе на панели управления и в отчёте об отклонениях
+    // был бы сплошной перерасход на десятки процентов.
     private static readonly decimal[] QuantityFactors =
-        { 1.18m, 0.94m, 1.04m, 1.27m, 0.88m, 1.09m, 0.99m, 1.12m, 1.02m, 0.93m, 1.21m, 1.06m, 0.97m, 1.15m };
+        { 0.92m, 0.86m, 0.95m, 0.89m, 0.97m, 0.84m, 0.93m, 0.88m, 0.96m, 0.85m, 0.91m, 0.94m, 0.87m, 0.90m };
 
     private static readonly decimal[] PriceFactors =
-        { 1.05m, 0.98m, 1.02m, 1.12m, 1.00m, 1.07m, 0.96m, 1.03m, 1.09m, 0.99m };
+        { 0.97m, 1.01m, 0.95m, 0.99m, 0.96m, 1.02m, 0.98m, 0.94m, 1.00m, 0.96m };
 
     private static readonly string[] LowStockCodes = { "ПЕНА-750", "КАБ-3x2.5" };
 
@@ -67,7 +71,6 @@ public static class DemoDataSeeder
         await db.SaveChangesAsync(cancellationToken);
 
         var usages = new List<MaterialUsage>();
-        var deliveryDateByMaterial = new Dictionary<int, DateTime>();
         var documentIndex = 1;
 
         foreach (var estimate in estimates)
@@ -102,10 +105,9 @@ public static class DemoDataSeeder
                     remaining = Math.Round(remaining - quantity, 3);
                     if (quantity <= 0m) continue;
 
-                    // Расход относится к тому же месяцу, что и смета: так группировка
-                    // по месяцам на главной панели выглядит согласованно.
-                    var monthStart = new DateTime(estimate.Date.Year, estimate.Date.Month, 1);
-                    var date = monthStart.AddDays(4 + random.Next(0, 22));
+                    // Дату расхода выставляет акт: документ и его материалы должны попадать
+                    // в один месяц, иначе журнал списаний за выбранный период пуст.
+                    var date = today;
 
                     var usage = new MaterialUsage
                     {
@@ -114,32 +116,35 @@ public static class DemoDataSeeder
                         EstimateId = estimate.Id,
                         Quantity = quantity,
                         UnitPrice = unitPrice,
-                        Date = date > today ? today : date,
+                        Date = date,
                         DocumentNumber = $"АР-{YearSuffix(date)}-{documentIndex:0000}",
-                        Note = part == 1 ? "Списание по акту выполненных работ" : null,
                         CreatedByUserId = users[random.Next(0, users.Count)].Id
                     };
 
                     usages.Add(usage);
-
-                    if (!deliveryDateByMaterial.TryGetValue(materialId, out var existing) || usage.Date < existing)
-                        deliveryDateByMaterial[materialId] = usage.Date;
-
                     documentIndex++;
                 }
             }
         }
 
         db.MaterialUsages.AddRange(usages);
-
-        var deliveries = BuildDeliveries(materials, suppliers, projects, usages, deliveryDateByMaterial, random, today);
-        db.Deliveries.AddRange(deliveries);
-
         await db.SaveChangesAsync(cancellationToken);
 
         // Акты выполненных работ: фактический объём работ по сметам в работе. Строки
-        // материалов этих актов — уже существующие списания, привязанные к документу.
+        // материалов этих актов — уже существующие списания, привязанные к документу;
+        // здесь же им выставляется дата акта, поэтому журнал списаний показывает те же
+        // месяцы, что и «Акты работ».
         await SeedWorkCompletionsAsync(db, estimates, usages, users, random, today, cancellationToken);
+
+        // Поступления строятся уже по итоговым датам расхода: материал приходит на склад
+        // раньше, чем списывается актом.
+        var deliveryDateByMaterial = usages
+            .GroupBy(u => u.MaterialId)
+            .ToDictionary(g => g.Key, g => g.Min(u => u.Date));
+
+        var deliveries = BuildDeliveries(materials, suppliers, projects, usages, deliveryDateByMaterial, random, today);
+        db.Deliveries.AddRange(deliveries);
+        await db.SaveChangesAsync(cancellationToken);
 
         await UpdateStockAsync(db, materials, cancellationToken);
     }
@@ -167,8 +172,8 @@ public static class DemoDataSeeder
         // Первый акт закрывает 60 % плана, второй — 32…40 %: если бы оба давали ровно
         // по половине, факт по работам всегда совпадал бы с планом и анализ отклонений
         // выглядел бы искусственно.
-        var secondShare = Math.Round(0.32m + (decimal)random.NextDouble() * 0.08m, 3);
-        var parts = new[] { (Share: 0.6m, DaysAgo: 42), (Share: secondShare, DaysAgo: 9) };
+        var secondShare = Math.Round(0.26m + (decimal)random.NextDouble() * 0.08m, 3);
+        var parts = new[] { (Share: 0.6m, DaysAgo: 55), (Share: secondShare, DaysAgo: 3) };
         var documentIndex = 1;
 
         foreach (var estimate in inWork)
@@ -225,6 +230,11 @@ public static class DemoDataSeeder
                 foreach (var usage in slice)
                 {
                     usage.WorkCompletionId = completion.Id;
+
+                    // Материал израсходован в месяце акта (за пару дней до подписания):
+                    // журнал списаний и «Акты работ» показывают одни и те же периоды.
+                    var usageDate = completion.Date.AddDays(-random.Next(0, 3));
+                    usage.Date = usageDate < estimate.Date.Date ? estimate.Date.Date : usageDate;
                     usage.EstimateItemId = estimate.Items
                         .FirstOrDefault(i => !i.IsWork && i.MaterialId == usage.MaterialId)?.Id;
 
@@ -1111,12 +1121,14 @@ public static class DemoDataSeeder
             });
         }
 
-        // Дополнительные поставки в течение последних месяцев — для «живой» ленты операций.
-        var extraMaterials = materials.Where(m => !LowStockCodes.Contains(m.Code)).Take(8).ToList();
-        foreach (var material in extraMaterials)
+        // Дополнительные поставки равномерно по последним неделям: при открытии раздела
+        // «Поступления» за текущий месяц список не должен быть пустым.
+        var extraMaterials = materials.Where(m => !LowStockCodes.Contains(m.Code)).Take(12).ToList();
+        for (var index = 0; index < extraMaterials.Count; index++)
         {
+            var material = extraMaterials[index];
             var project = activeProjects[random.Next(0, activeProjects.Count)];
-            var date = today.AddDays(-random.Next(5, 120));
+            var date = today.AddDays(-(index * 4 + 2));
             var quantity = Math.Round(material.MinStock * (0.8m + (decimal)random.NextDouble() * 1.4m), 3);
 
             deliveries.Add(new Delivery
