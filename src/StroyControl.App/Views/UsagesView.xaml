@@ -19,8 +19,9 @@
 
             <StackPanel>
                 <TextBlock Text="{loc:Tr 'Фактический расход материалов по объектам'}" Style="{StaticResource Caption}" FontSize="12.5" />
-                <TextBlock Text="{loc:Tr 'Акты списания уменьшают остаток и формируют факт для анализа отклонений'}" Style="{StaticResource Caption}"
-                           FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" />
+                <TextBlock Text="{Binding ReadOnlyHint}" Style="{StaticResource Caption}"
+                           FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"
+                           TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -37,13 +38,6 @@
                         <Path Data="{StaticResource IconReport}" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.7"
                               Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
                         <TextBlock Text="{loc:Tr 'Акт списания'}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding AddCommand}" IsEnabled="{Binding CanEdit}">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Data="{StaticResource IconOutgoing}" Stroke="White" StrokeThickness="1.9"
-                              Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
-                        <TextBlock Text="{loc:Tr 'Оформить списание'}" Foreground="White" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -96,22 +90,10 @@
                           SelectedItem="{Binding SelectedUsage}" Margin="8,6,8,8">
                     <DataGrid.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="{loc:Tr 'Изменить…'}" InputGestureText="F2"
-                                      Command="{Binding PlacementTarget.DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  IsEnabled="{Binding PlacementTarget.DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                            <MenuItem Header="{loc:Tr 'Удалить'}" InputGestureText="Del"
-                                      Command="{Binding PlacementTarget.DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  IsEnabled="{Binding PlacementTarget.DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                            <Separator />
                             <MenuItem Header="{loc:Tr 'Печать акта списания…'}"
                                       Command="{Binding PlacementTarget.DataContext.PrintActCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                             <Separator />
-                            <MenuItem Header="{loc:Tr 'Добавить'}"
-                                      Command="{Binding PlacementTarget.DataContext.AddCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  IsEnabled="{Binding PlacementTarget.DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                             <MenuItem Header="{loc:Tr 'Обновить'}" InputGestureText="Ctrl+R"
                                       Command="{Binding PlacementTarget.DataContext.RefreshCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                         </ContextMenu>
@@ -141,35 +123,12 @@
                                             ElementStyle="{StaticResource NumericCell}" />
                         <DataGridTextColumn Header="{loc:Tr 'Оформил'}" Binding="{Binding AuthorName, Mode=OneWay}" Width="170" />
 
-                        <DataGridTemplateColumn Header="" Width="88">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="{loc:Tr 'Изменить'}"
-                                                IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}">
-                                            <Path Data="{StaticResource IconEdit}" Stroke="{DynamicResource TextSecondaryBrush}"
-                                                  StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" />
-                                        </Button>
-                                        <Button Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="{loc:Tr 'Удалить'}"
-                                                IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}">
-                                            <Path Data="{StaticResource IconTrash}" Stroke="{DynamicResource DangerBrush}"
-                                                  StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" />
-                                        </Button>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
                 <controls:EmptyState Title="{loc:Tr 'Списаний пока нет'}"
-                                     Description="{loc:Tr 'Оформите акт списания, чтобы сравнить фактический расход материалов со сметой.'}"
-                                     Icon="{StaticResource IconOutgoing}" ActionText="{loc:Tr 'Оформить списание'}"
-                                     ActionCommand="{Binding AddCommand}"
+                                     Description="{loc:Tr 'Материалы списываются актом выполненных работ: оформите акт, и расход появится здесь.'}"
+                                     Icon="{StaticResource IconOutgoing}"
                                      Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
                 <controls:EmptyState Title="{loc:Tr 'Списания не найдены'}"

@@ -61,11 +61,17 @@ public sealed class DashboardService : IDashboardService
             .Include(c => c.Items)
             .ToListAsync(cancellationToken);
 
+        // Факт по смете собирается только актами выполненных работ: ручные списания больше
+        // не оформляются, а исторические записи без акта остаются справочными и в факт
+        // не входят. Склад при этом считается по всем движениям, как и раньше.
+        var factUsages = usages.Where(u => u.WorkCompletionId is not null).ToList();
+
         var filter = period ?? PeriodFilter.All;
         var periodEnd = filter.End;
 
         // Операции выбранного периода: по ним считаются структура затрат, лента и диаграмма.
         var usagesInPeriod = usages.Where(u => filter.Contains(u.Date)).ToList();
+        var factUsagesInPeriod = factUsages.Where(u => filter.Contains(u.Date)).ToList();
         var completionsInPeriod = completions.Where(c => filter.Contains(c.Date)).ToList();
         var deliveriesInPeriod = deliveries.Where(d => filter.Contains(d.Date)).ToList();
 
@@ -76,8 +82,8 @@ public sealed class DashboardService : IDashboardService
             : estimates.Where(e => e.Date <= periodEnd.Value).ToList();
 
         var usagesToDate = periodEnd is null
-            ? usages
-            : usages.Where(u => u.Date <= periodEnd.Value).ToList();
+            ? factUsages
+            : factUsages.Where(u => u.Date <= periodEnd.Value).ToList();
 
         var plannedByProject = estimatesToDate
             .GroupBy(e => e.ProjectId)
@@ -219,7 +225,7 @@ public sealed class DashboardService : IDashboardService
             .Take(6)
             .ToList();
 
-        var categoryCosts = usagesInPeriod
+        var categoryCosts = factUsagesInPeriod
             .Select(u => (Category: string.IsNullOrWhiteSpace(u.Material?.Category) ? "Прочее" : u.Material!.Category,
                           Cost: u.Quantity * u.UnitPrice))
             .ToList();
@@ -233,7 +239,7 @@ public sealed class DashboardService : IDashboardService
         // Окно графика следует за периодом: месяц — последние полгода, год — все его
         // месяцы, «всё время» — от первого документа до последнего (не больше двух лет).
         var monthly = BuildMonthlySeries(
-            usages.Select(u => (u.Date, Cost: u.Quantity * u.UnitPrice))
+            factUsages.Select(u => (u.Date, Cost: u.Quantity * u.UnitPrice))
                 .Concat(completions.Select(c => (c.Date, Cost: c.WorksCost)))
                 .ToList(),
             filter);
