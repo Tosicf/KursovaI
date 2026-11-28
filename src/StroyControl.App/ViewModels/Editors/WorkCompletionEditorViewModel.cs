@@ -205,6 +205,43 @@ public sealed partial class WorkCompletionEditorViewModel : EditorViewModelBase
         ErrorMessage = null;
     }
 
+    /// <summary>
+    /// Копия строки работ с нулевым объёмом: тот же объём может быть выполнен по другой
+    /// расценке (например, часть работ закрывает субподрядчик), поэтому цена у копии своя.
+    /// </summary>
+    [RelayCommand]
+    private void DuplicateWork(WorkCompletionWorkDraft? draft)
+    {
+        if (draft is null) return;
+
+        var copy = new WorkCompletionWorkDraft(draft.EstimateItem, draft.Quantity, draft.UnitPrice)
+        {
+            Quantity = 0m
+        };
+
+        Works.Insert(Math.Max(0, Works.IndexOf(draft) + 1), copy);
+        ErrorMessage = null;
+    }
+
+    /// <summary>
+    /// Копия строки материалов с нулевой величиной: материал может быть докуплен у другого
+    /// поставщика по другой цене, тогда в акте появляется вторая строка.
+    /// </summary>
+    [RelayCommand]
+    private void DuplicateMaterial(WorkCompletionMaterialDraft? draft)
+    {
+        if (draft is null) return;
+
+        var copy = new WorkCompletionMaterialDraft(
+            draft.MaterialItem, draft.Material, draft.Quantity, draft.UnitPrice)
+        {
+            Quantity = 0m
+        };
+
+        MaterialRows.Insert(Math.Max(0, MaterialRows.IndexOf(draft) + 1), copy);
+        ErrorMessage = null;
+    }
+
     [RelayCommand]
     private void RemoveWork(WorkCompletionWorkDraft? draft)
     {
@@ -260,11 +297,17 @@ public sealed partial class WorkCompletionEditorViewModel : EditorViewModelBase
         if (Works.All(w => w.Quantity <= 0m) && MaterialRows.All(m => m.Quantity <= 0m))
             return L.T("В акте нет ни выполненных работ, ни израсходованных материалов.");
 
-        if (Works.Where(w => w.EstimateItem is not null).GroupBy(w => w.EstimateItem!.Id).Any(g => g.Count() > 1))
-            return L.T("Позиция сметы указана в акте дважды: оставьте одну строку.");
+        // Повтор позиции допустим, если у строк разные цены (закупка у разных поставщиков),
+        // и бессмыслен, если цена одинаковая: такую строку нужно объединить.
+        if (Works.Where(w => w.EstimateItem is not null)
+                .GroupBy(w => (w.EstimateItem!.Id, Math.Round(w.UnitPrice, 2)))
+                .Any(g => g.Count() > 1))
+            return L.T("Позиция сметы повторяется с той же ценой: измените цену или удалите лишнюю строку.");
 
-        if (MaterialRows.Where(m => m.MaterialItem is not null).GroupBy(m => m.MaterialItem!.Id).Any(g => g.Count() > 1))
-            return L.T("Материал указан в акте дважды: оставьте одну строку.");
+        if (MaterialRows.Where(m => m.MaterialItem is not null)
+                .GroupBy(m => (m.MaterialItem!.Id, Math.Round(m.UnitPrice, 2)))
+                .Any(g => g.Count() > 1))
+            return L.T("Материал повторяется с той же ценой: измените цену или удалите лишнюю строку.");
 
         if (Works.Any(w => w.Quantity > 0m && w.EstimateItem is null))
             return L.T("В строке работ не выбрана позиция сметы.");

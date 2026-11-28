@@ -121,6 +121,29 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     /// </summary>
     public bool IsSelectedNotInWork => SelectedEstimate is { } estimate && estimate.Status != EstimateStatus.InWork;
 
+    /// <summary>Материалы, списанные именно актами выполненных работ по этой смете.</summary>
+    public decimal MaterialsActualFromActs { get; private set; }
+
+    /// <summary>Материалы, списанные по смете вручную (страница «Списания»), без акта.</summary>
+    public decimal MaterialsActualManual { get; private set; }
+
+    /// <summary>
+    /// Почему суммы акта и карточки сметы расходятся: в карточке факт по материалам — это
+    /// все списания по смете, а акт показывает только свои строки. Расшифровка снимает вопрос.
+    /// </summary>
+    public string MaterialsActualHint => SelectedEstimate is null || !SelectedEstimate.IsInWork
+        ? string.Empty
+        : $"{L.T("в т.ч. по актам")} {MaterialsActualFromActs:N2} · {L.T("прочие списания")} {MaterialsActualManual:N2}";
+
+    /// <summary>Подробная расшифровка фактических затрат для подсказки.</summary>
+    public string ActualCostTooltip => SelectedEstimate is null || !SelectedEstimate.IsInWork
+        ? L.T("Факт не собирается: смета не в работе")
+        : $"{L.T("Материалы")}: {MaterialsActualCost:N2} BYN{Environment.NewLine}" +
+          $"   {L.T("по актам работ")}: {MaterialsActualFromActs:N2} BYN{Environment.NewLine}" +
+          $"   {L.T("ручные списания")}: {MaterialsActualManual:N2} BYN{Environment.NewLine}" +
+          $"{L.T("Работы")}: {WorksActualCost:N2} BYN{Environment.NewLine}" +
+          $"{L.T("Итого")}: {ActualCost:N2} BYN";
+
     /// <summary>Расшифровка факта: сколько пришлось на материалы, работы и сколько актов.</summary>
     public string ActualBreakdownDisplay => SelectedEstimate is null || !SelectedEstimate.IsInWork
         ? L.T("Факт не собирается: смета не в работе")
@@ -474,17 +497,25 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         if (estimate is null || estimate.Status != EstimateStatus.InWork)
         {
             MaterialsActualCost = 0m;
+            MaterialsActualFromActs = 0m;
+            MaterialsActualManual = 0m;
             WorksActualCost = 0m;
         }
         else
         {
-            MaterialsActualCost = _usageCache.Where(u => u.EstimateId == estimate.Id).Sum(u => u.Cost);
+            var usages = _usageCache.Where(u => u.EstimateId == estimate.Id).ToList();
+
+            MaterialsActualFromActs = usages.Where(u => u.IsFromWorkCompletion).Sum(u => u.Cost);
+            MaterialsActualManual = usages.Where(u => !u.IsFromWorkCompletion).Sum(u => u.Cost);
+            MaterialsActualCost = MaterialsActualFromActs + MaterialsActualManual;
             WorksActualCost = _completionCache.Where(c => c.EstimateId == estimate.Id).Sum(c => c.WorksCost);
         }
 
         ActualCost = MaterialsActualCost + WorksActualCost;
         OnPropertyChanged(nameof(ActsCount));
         OnPropertyChanged(nameof(ActualBreakdownDisplay));
+        OnPropertyChanged(nameof(MaterialsActualHint));
+        OnPropertyChanged(nameof(ActualCostTooltip));
     }
 
     /// <summary>
@@ -900,6 +931,8 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanAddFactSelected));
         OnPropertyChanged(nameof(ActsCount));
         OnPropertyChanged(nameof(ActualBreakdownDisplay));
+        OnPropertyChanged(nameof(MaterialsActualHint));
+        OnPropertyChanged(nameof(ActualCostTooltip));
         OnPropertyChanged(nameof(StatusHint));
         OnPropertyChanged(nameof(PlanFactHint));
     }

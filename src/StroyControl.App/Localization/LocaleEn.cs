@@ -528,6 +528,15 @@ public static class LocaleEn
         ["Материал указан в акте дважды: оставьте одну строку."] = "The material is listed twice in the act: keep a single row.",
         ["Каждая позиция сметы добавляется в акт один раз"] = "Each estimate item is added to the act only once",
         ["Свободный номер подставляется автоматически (АВР-гг-NNNN), можно изменить вручную"] = "A free number is filled in automatically (АВР-yy-NNNN); you can change it manually",
-        ["Номер акта уже используется. Измените номер и повторите сохранение."] = "This act number is already in use. Change the number and try again."
+        ["Номер акта уже используется. Измените номер и повторите сохранение."] = "This act number is already in use. Change the number and try again.",
+        ["в т.ч. по актам"] = "incl. acts",
+        ["прочие списания"] = "other write-offs",
+        ["по актам работ"] = "by work acts",
+        ["ручные списания"] = "manual write-offs",
+        ["Итого"] = "Total",
+        ["Добавить такую же строку с другой ценой (другой поставщик)"] = "Add the same row at another price (another supplier)",
+        ["Позиция сметы повторяется с той же ценой: измените цену или удалите лишнюю строку."] = "The estimate item repeats at the same price: change the price or delete the extra row.",
+        ["Материал повторяется с той же ценой: измените цену или удалите лишнюю строку."] = "The material repeats at the same price: change the price or delete the extra row.",
+        ["Акт учитывает объём работ и списывает материалы со склада. «Итого» относится только к этому документу: ручные списания по смете в акт не входят, поэтому факт в карточке сметы может быть больше"] = "The act records the work volume and writes materials off the warehouse. Its total covers this document only: manual write-offs for the estimate are not included, so the estimate card fact may be higher."
     };
 }

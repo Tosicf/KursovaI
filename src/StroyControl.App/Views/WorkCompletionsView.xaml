@@ -19,7 +19,7 @@
 
             <StackPanel>
                 <TextBlock Text="{loc:Tr 'Фактически выполненные работы по сметам'}" Style="{StaticResource Caption}" FontSize="12.5" />
-                <TextBlock Text="{loc:Tr 'Акт учитывает объём работ и списывает израсходованные материалы со склада'}" Style="{StaticResource Caption}"
+                <TextBlock Text="{loc:Tr 'Акт учитывает объём работ и списывает материалы со склада. «Итого» относится только к этому документу: ручные списания по смете в акт не входят, поэтому факт в карточке сметы может быть больше'}" Style="{StaticResource Caption}"
                            FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" />
             </StackPanel>
 
