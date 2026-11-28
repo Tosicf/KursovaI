@@ -25,6 +25,11 @@ public partial class App : Application
     private ServiceProvider? _services;
     private IServerLog? _serverLog;
 
+    /// <summary>Ключ запуска: пересоздать базу и заново загрузить демонстрационный набор.</summary>
+    private const string ResetDemoArgument = "--reset-demo";
+
+    private bool _resetDemoRequested;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -33,6 +38,10 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
+        // Повторное заполнение базы: приложение удаляет таблицы, создаёт схему заново
+        // и загружает демонстрационные данные в актуальном виде.
+        _resetDemoRequested = e.Args.Any(arg => string.Equals(arg, ResetDemoArgument, StringComparison.OrdinalIgnoreCase));
 
         try
         {
@@ -139,8 +148,17 @@ public partial class App : Application
 
         _services = services.BuildServiceProvider();
 
+        if (_resetDemoRequested && demoMode)
+            serverLog.Info("База данных", $"Ключ {ResetDemoArgument} в демонстрационном режиме не нужен: данные и так создаются заново при каждом запуске");
+        else if (_resetDemoRequested)
+            serverLog.Info("База данных", $"Ключ {ResetDemoArgument}: база будет очищена и заполнена демонстрационными данными заново");
+
         serverLog.Info("База данных", "Проверка схемы и загрузка демонстрационных данных…");
-        await DatabaseInitializer.InitializeAsync(_services);
+        if (_resetDemoRequested && !demoMode)
+            await DatabaseInitializer.RecreateDemoAsync(_services);
+        else
+            await DatabaseInitializer.InitializeAsync(_services);
+
         serverLog.Info("База данных", "Схема проверена, приложение готово к работе");
         _services.GetRequiredService<IApplicationController>().ShowLoginAndStart();
     }
