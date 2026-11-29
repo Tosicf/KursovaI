@@ -7,6 +7,7 @@
 import os
 
 from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
@@ -169,8 +170,9 @@ class PZ:
         par.alignment = ALIGN['center']
         pf = par.paragraph_format
         pf.first_line_indent = Cm(0)
-        pf.space_before = Pt(10)
-        pf.space_after = Pt(4)
+        pf.space_before = Pt(6)
+        pf.space_after = Pt(2)
+        pf.line_spacing = 1.0          # одинарный интервал: рисунок не «разъезжается»
         pf.keep_with_next = True
         par.add_run().add_picture(path, width=Cm(width_cm))
         cap = self.doc.add_paragraph()
@@ -178,8 +180,8 @@ class PZ:
         pf = cap.paragraph_format
         pf.first_line_indent = Cm(0)
         pf.space_before = Pt(0)
-        pf.space_after = Pt(10)
-        pf.line_spacing = Pt(18)
+        pf.space_after = Pt(8)
+        pf.line_spacing = 1.0
         run = cap.add_run(f'Рисунок {number} – {title}')
         run.font.name = FONT
         run.font.size = Pt(14)
@@ -226,8 +228,8 @@ class PZ:
         pf = cap.paragraph_format
         pf.first_line_indent = Cm(0)
         pf.space_before = Pt(0)
-        pf.space_after = Pt(10)
-        pf.line_spacing = Pt(18)
+        pf.space_after = Pt(8)
+        pf.line_spacing = 1.0
         run = cap.add_run(f'Рисунок {number} – {title}')
         run.font.name = FONT
         run.font.size = Pt(14)
@@ -351,7 +353,35 @@ class PZ:
             run.font.size = Pt(size)
             run.bold = bold
 
+    def _toc_styles(self):
+        """Компактные стили оглавления: 12 пт, одинарный интервал.
+
+        Word заполняет оглавление стилями «toc 1» и «toc 2». Если задать их заранее,
+        готовое оглавление укладывается на одну страницу при 43 строках.
+        """
+        for index, (name, style_id, indent) in enumerate(
+                (('toc 1', 'TOC1', 0.0), ('toc 2', 'TOC2', 0.6)), start=1):
+            try:
+                style = self.doc.styles[name]
+            except KeyError:
+                style = self.doc.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+                style.element.set(qn('w:styleId'), style_id)
+                style.base_style = self.doc.styles['Normal']
+                style.font.name = FONT
+                style.font.size = Pt(12)
+            else:
+                style.font.name = FONT
+                style.font.size = Pt(12)
+            style.font.bold = False
+            pf = style.paragraph_format
+            pf.first_line_indent = Cm(0)
+            pf.left_indent = Cm(indent)
+            pf.line_spacing = 1.0
+            pf.space_before = Pt(0)
+            pf.space_after = Pt(0)
+
     def toc(self, title='СОДЕРЖАНИЕ'):
+        self._toc_styles()
         par = self.doc.add_paragraph()
         par.alignment = ALIGN['center']
         pf = par.paragraph_format
@@ -369,11 +399,12 @@ class PZ:
         begin.set(qn('w:fldCharType'), 'begin')
         instr = OxmlElement('w:instrText')
         instr.set(qn('xml:space'), 'preserve')
-        instr.text = 'TOC \\o "1-3" \\h \\z \\u'
+        instr.text = 'TOC \\o "1-2" \\h \\z \\u'
         sep = OxmlElement('w:fldChar')
         sep.set(qn('w:fldCharType'), 'separate')
         hint = OxmlElement('w:t')
-        hint.text = 'Оглавление обновится при открытии документа (Ctrl+A, затем F9).'
+        hint.text = ('Оглавление обновится при открытии документа: Ctrl+A, затем F9 '
+                     '(два уровня, одинарный интервал — помещается на одной странице).')
         end = OxmlElement('w:fldChar')
         end.set(qn('w:fldCharType'), 'end')
         for el in (begin, instr, sep, hint, end):

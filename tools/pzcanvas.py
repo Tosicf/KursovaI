@@ -249,10 +249,15 @@ class Canvas:
 
     # ---------------------------------------------------------------- проверка
     def check(self, tol=2.0):
-        """Ищет пересечения линий между собой и проход линий через узлы."""
+        """Ищет пересечения линий между собой и проход линий через узлы.
+
+        Для диаграмм, где пересечение линий нормально (диаграмма
+        последовательности: сообщения пересекают линии жизни), проверку
+        пересечений отключают флагом skip_crossings.
+        """
         issues = []
         segs = self.segments
-        for i in range(len(segs)):
+        for i in range(len(segs) if not getattr(self, 'skip_crossings', False) else 0):
             owner_a, p1, p2 = segs[i]
             for j in range(i + 1, len(segs)):
                 owner_b, q1, q2 = segs[j]
