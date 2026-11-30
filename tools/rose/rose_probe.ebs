@@ -19,6 +19,7 @@ Sub Main
     Err.Clear
     Set proj = app.ActiveProject
     s = s & " | ActiveProject: " & Err.Number & " " & Err.Description
+    If Err.Number <> 0 Then s = s & " (модель не открыта или её окно не активно)"
     Err.Clear
     Set c = proj.Models
     s = s & " | project.Models: " & Err.Number & " " & Err.Description

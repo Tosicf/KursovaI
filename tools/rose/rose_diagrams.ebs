@@ -40,7 +40,7 @@ Sub Main
 
     Set proj = app.ActiveProject
     If Err.Number <> 0 Then
-        MsgBox "ActiveProject: " & Err.Number & " " & Err.Description & " - откройте модель (File -> New / Open) и запустите скрипт снова.", 16, "СтройКонтроль"
+        MsgBox "ActiveProject: " & Err.Number & " " & Err.Description & " - активной модели нет. Откройте File -> New (или File -> Open), щёлкните по окну модели, чтобы оно стало активным, и запустите скрипт снова через Tools -> Scripts -> Run Script. Ошибка 443 означает именно это.", 16, "СтройКонтроль"
         Exit Sub
     End If
     Err.Clear
