@@ -82,7 +82,7 @@ v8 | model:0 | ver=2006.0.0.060314 | GetAllCategories(): 443 | GetAllClasses(): 
 | `443 Object does not have a default value` или `57 … ActiveProject is not a property of the object` | в RoseScript нет свойства `ActiveProject`: это имя из COM-автоматизации, а RoseScript сверяет имена с библиотекой типов | модель берётся из `RoseApp.CurrentModel`, обращений к `ActiveProject` в скриптах нет |
 
 Каждый вызов обёрнут в `On Error`, поэтому скрипт всегда доходит до конца и
-показывает окно «Вызовов: 265, ошибок: N» со списком того, что не удалось
+показывает окно «Вызовов: 271, ошибок: N» со списком того, что не удалось
 (например, `AddActivityDiagram: Object doesn't support this property or
 method`). По этому списку видно, какие методы поддерживает конкретная сборка
 Rose; проба `rose_probe.ebs` даёт ту же информацию по каждому методу отдельно.

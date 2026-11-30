@@ -257,7 +257,15 @@ Sub Main
     Err.Clear
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
+    Set rel = model.AddAssociation(aSup, ucSup): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucSup: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
     Set rel = model.AddAssociation(aSup, ucDeliv): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucDeliv: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucBuy): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucBuy: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -274,6 +282,10 @@ Sub Main
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set rel = model.AddAssociation(aFore, ucUse): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucUse: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucPrint): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucPrint: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -595,8 +607,8 @@ Sub Main
 
     ' ================= итог =================
     If bad = 0 Then
-        MsgBox "Готово (версия 4). Вызовов: 265, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
+        MsgBox "Готово (версия 4). Вызовов: 271, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
     Else
-        MsgBox "Вызовов: 265, ошибок: " & bad & ". Что не удалось: " & Left(s, 1500), 48, "СтройКонтроль"
+        MsgBox "Вызовов: 271, ошибок: " & bad & ". Что не удалось: " & Left(s, 1500), 48, "СтройКонтроль"
     End If
 End Sub
