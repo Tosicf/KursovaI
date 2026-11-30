@@ -1,15 +1,17 @@
 ' ---------------------------------------------------------------
-'  RoseScript probe v6: category-based API of the Rational Rose REI.
-'  Model-level Add* methods do not exist (error 443): elements are
-'  added through Category (package) objects. ASCII only.
-'  Run in an open model: Tools -> Scripts -> Run Script...
-'  Report is one line separated by ' | '.
+'  RoseScript probe v7: category-based API of the Rose REI.
+'  Model-level Add* methods do not exist (443): elements are added
+'  through Category (package) objects; an actor is a class with
+'  Stereotype = Actor. ASCII only.
+'  Note: a method call used as a statement takes NO parentheses
+'  (d.AddUseCase uc), otherwise Rose gives 'Error 168 ... Expecting: :'.
+'  Report is one line separated by ' | ' (no vbCrLf in RoseScript).
 ' ---------------------------------------------------------------
 
 Sub Main
-    Dim model, cats, cat, cl, uc, d, rel, s, n
+    Dim model, cats, cat, cl, uc, d, st, act, rel, s, n
 
-    s = "v6"
+    s = "v7"
     On Error Resume Next
 
     Set model = RoseApp.CurrentModel
@@ -58,12 +60,16 @@ Sub Main
     s = s & " | cat.AddAssociation:" & Err.Number
     Err.Clear
 
-    Set rel = model.AddAssociation(cl, uc)
-    s = s & " | model.AddAssociation:" & Err.Number
-    Err.Clear
-
     d.AddAssociation rel
     s = s & " | d.AddAssociation:" & Err.Number
+    Err.Clear
+
+    Set rel = cat.AddDependency(uc, cl)
+    s = s & " | cat.AddDependency:" & Err.Number
+    Err.Clear
+
+    d.AddDependency rel
+    s = s & " | d.AddDependency:" & Err.Number
     Err.Clear
 
     Set d = cat.AddClassDiagram("p cd")
@@ -74,21 +80,29 @@ Sub Main
     s = s & " | cat.AddStatechartDiagram:" & Err.Number
     Err.Clear
 
-    d.AddState("p state")
+    d.AddState "p state a"
     s = s & " | d.AddState(str):" & Err.Number
+    Err.Clear
+
+    Set st = cat.AddState("p state b")
+    s = s & " | cat.AddState(str):" & Err.Number
     Err.Clear
 
     Set d = cat.AddActivityDiagram("p ad")
     s = s & " | cat.AddActivityDiagram:" & Err.Number
     Err.Clear
 
-    d.AddActivity("p activity")
+    d.AddActivity "p activity a"
     s = s & " | d.AddActivity(str):" & Err.Number
     Err.Clear
 
-    d.AddSwimlane("p lane")
+    Set act = cat.AddActivity("p activity b")
+    s = s & " | cat.AddActivity(str):" & Err.Number
+    Err.Clear
+
+    d.AddSwimlane "p lane"
     s = s & " | d.AddSwimlane(str):" & Err.Number
     Err.Clear
 
-    MsgBox s, 64, "Probe v6"
+    MsgBox s, 64, "Probe v7"
 End Sub

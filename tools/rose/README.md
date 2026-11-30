@@ -7,7 +7,7 @@
 | Файл | Назначение |
 | --- | --- |
 | `rose_diagrams.ebs` | RoseScript: создаёт актёров, варианты использования, состояния, деятельности и пять диаграмм |
-| `rose_probe.ebs` | проба (94 строки, только ASCII): печатает коды ошибок для 18 вызовов объектной модели |
+| `rose_probe.ebs` | проба (108 строк, только ASCII): печатает коды ошибок для 18 вызовов объектной модели |
 | `README.md` | порядок запуска, ручная сборка диаграмм, куда вставлять рисунки в ПЗ |
 
 > **Кодировка.** Оба `.ebs` сохранены в **Windows-1251** с переводами строк CRLF.
@@ -61,6 +61,7 @@
 | `Error 28 … Type mismatch in parameter 1` | `Function E(what)` / `Sub PutActor(d, obj)` — нетипизированные параметры процедур | пользовательских процедур нет, весь код в `Main` |
 | русский текст вида `Ѓ®¤Ґ«м` | файл сохранён в UTF-8 | `.ebs` хранятся в Windows-1251 + CRLF |
 | пустое окно отчёта | в RoseScript нет константы `vbCrLf`, строки не склеивались | отчёт собирается одной строкой через ` | ` |
+| `168 … Encountered: end of line Expecting: :` | метод с аргументами в скобках использован как отдельный оператор (`d.AddState("x")`) | вызов без скобок (`d.AddState "x"`) или через присваивание (`Set st = cat.AddState("x")`) |
 | `443 Object does not have a default value` на `model.AddUseCase` и подобных | элементы добавляются не в модель, а в категорию (пакет): `Category.AddUseCase`, `Category.AddClass`, `Category.AddUseCaseDiagram`; актёр — это класс со стереотипом `Actor` | работа идёт через `model.GetAllCategories` → `GetAt(i)` |
 | `443 Object does not have a default value` или `57 … ActiveProject is not a property of the object` | в RoseScript нет свойства `ActiveProject`: это имя из COM-автоматизации, а RoseScript сверяет имена с библиотекой типов | модель берётся из `RoseApp.CurrentModel`, обращений к `ActiveProject` в скриптах нет |
 
