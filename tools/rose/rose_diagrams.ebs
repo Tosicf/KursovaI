@@ -1,45 +1,51 @@
 '====================================================================
-'  РЎС‚СЂРѕР№РљРѕРЅС‚СЂРѕР»СЊ вЂ” РїРѕСЃС‚СЂРѕРµРЅРёРµ UML-РјРѕРґРµР»Рё РІ Rational Rose (RoseScript)
-'  Р¤Р°Р№Р»: tools/rose/rose_diagrams.ebs
-'  Р—Р°РїСѓСЃРє: Rational Rose -> Tools -> Scripts -> Run Script (РёР»Рё File ->
-'          Scripts -> Run Script), РІС‹Р±СЂР°С‚СЊ СЌС‚РѕС‚ С„Р°Р№Р».
-'  РњРѕРґРµР»СЊ С…СЂР°РЅРёС‚СЃСЏ РІ С„Р°Р№Р»Рµ .mdl (РїСЂРѕРїСЂРёРµС‚Р°СЂРЅС‹Р№ Р±РёРЅР°СЂРЅС‹Р№ С„РѕСЂРјР°С‚ Rose),
-'  РїРѕСЌС‚РѕРјСѓ РґРёР°РіСЂР°РјРјС‹ СЃРѕР·РґР°СЋС‚СЃСЏ СЃРєСЂРёРїС‚РѕРј, Р° РЅРµ В«РїРёС€СѓС‚СЃСЏВ» РІ .mdl РЅР°РїСЂСЏРјСѓСЋ.
+'  СтройКонтроль - построение UML-модели в Rational Rose
+'  Файл: tools/rose/rose_diagrams.ebs   (кодировка Windows-1251)
+'  Запуск: Tools -> Scripts -> Run Script... -> выбрать этот файл.
 '
-'  РЎРєСЂРёРїС‚ СЃРѕР·РґР°С‘С‚ РїСЏС‚СЊ РґРёР°РіСЂР°РјРј:
-'    1. Р’Р°СЂРёР°РЅС‚С‹ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ вЂ” РІСЃРµ СЂРѕР»Рё      (Use Case Diagram)
-'    2. Р’Р°СЂРёР°РЅС‚С‹ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ вЂ” СЃРЅР°Р±Р¶РµРЅРµС† Рё РїСЂРѕСЂР°Р± (Use Case Diagram)
-'    3. РЎРѕСЃС‚РѕСЏРЅРёСЏ СЃРјРµС‚С‹                        (Statechart Diagram)
-'    4. Р”РµСЏС‚РµР»СЊРЅРѕСЃС‚СЊ вЂ” РѕС„РѕСЂРјР»РµРЅРёРµ Р°РєС‚Р° СЂР°Р±РѕС‚   (Activity Diagram)
-'    5. Р”РµСЏС‚РµР»СЊРЅРѕСЃС‚СЊ вЂ” Р°РЅР°Р»РёР· РѕС‚РєР»РѕРЅРµРЅРёР№       (Activity Diagram)
-'
-'  РРјРµРЅР° РјРµС‚РѕРґРѕРІ СЃРѕРѕС‚РІРµС‚СЃС‚РІСѓСЋС‚ РѕР±СЉРµРєС‚РЅРѕР№ РјРѕРґРµР»Рё Rose (RoseApplication ->
-'  RoseProject -> RoseModel -> RoseDiagram). Р’ СЂР°Р·РЅС‹С… СЃР±РѕСЂРєР°С… Rose (2000e,
-'  2002, 2003) С‡Р°СЃС‚СЊ РІС‹Р·РѕРІРѕРІ РјРѕР¶РµС‚ РѕС‚Р»РёС‡Р°С‚СЊСЃСЏ вЂ” С‚РѕРіРґР° РёСЃРїРѕР»СЊР·СѓР№С‚Рµ
-'  РїРѕС€Р°РіРѕРІСѓСЋ РёРЅСЃС‚СЂСѓРєС†РёСЋ РёР· tools/rose/README.md: РѕРЅР° РґР°С‘С‚ С‚Рµ Р¶Рµ РґРёР°РіСЂР°РјРјС‹
-'  РІСЂСѓС‡РЅСѓСЋ Р·Р° 5вЂ“7 РґРµР№СЃС‚РІРёР№ РЅР° РґРёР°РіСЂР°РјРјСѓ.
+'  ВАЖНО (совместимость):
+'   1) файл должен быть в ANSI/Windows-1251, иначе русский текст
+'      превращается в "кракозябры";
+'   2) все переменные объявлены БЕЗ типа (As RoseModel и т.п. в разных
+'      сборках Rose не зарегистрированы - ошибка "Variable type expected");
+'   3) каждый вызов объектной модели обёрнут в On Error, поэтому скрипт
+'      доходит до конца и в окне-итоге показывает, что именно не удалось.
+'  Сначала полезно прогнать tools/rose/rose_probe.ebs.
 '====================================================================
-Option Explicit
 
-Dim theModel As RoseModel
-Dim created As Integer
-Dim failed As Integer
+Dim gModel
+Dim gOk
+Dim gBad
+Dim gLog
 
 
-'--------------------------------------------------------------------
-'  РўРѕС‡РєР° РІС…РѕРґР°
-'--------------------------------------------------------------------
 Sub Main
-    Dim project As RoseProject
+    Dim app
+    Dim proj
 
-    On Error GoTo NoProject
-    Set project = RoseApp.ActiveProject
-    If project Is Nothing Then GoTo NoProject
-    Set theModel = project.Models.GetFirst
-    On Error GoTo 0
+    gOk = 0
+    gBad = 0
+    gLog = ""
 
-    created = 0
-    failed = 0
+    On Error Resume Next
+    Set app = RoseApp
+    If Err.Number <> 0 Then
+        Report "Объект RoseApp недоступен: " & Err.Description
+        Exit Sub
+    End If
+
+    Set proj = app.ActiveProject
+    If Err.Number <> 0 Then
+        Report "Нет открытой модели: " & Err.Description
+        Exit Sub
+    End If
+    Err.Clear
+
+    Set gModel = FirstModel(proj)
+    If gModel Is Nothing Then
+        Report "Не удалось получить модель." & vbCrLf & gLog
+        Exit Sub
+    End If
 
     Call UseCaseAll
     Call UseCaseStore
@@ -47,360 +53,440 @@ Sub Main
     Call ActivityAct
     Call ActivityDeviation
 
-    MsgBox "РњРѕРґРµР»СЊ РїРѕСЃС‚СЂРѕРµРЅР°. РЎРѕР·РґР°РЅРѕ СЌР»РµРјРµРЅС‚РѕРІ: " & created & _
-           ", РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёР№: " & failed & "." & vbCrLf & _
-           "Р”РёР°РіСЂР°РјРјС‹ РІС‹РіСЂСѓР¶Р°СЋС‚СЃСЏ РєРѕРјР°РЅРґРѕР№ Edit -> Copy Active Diagram.", _
-           vbInformation, "РЎС‚СЂРѕР№РљРѕРЅС‚СЂРѕР»СЊ"
-    Exit Sub
-
-NoProject:
-    MsgBox "РЎРЅР°С‡Р°Р»Р° СЃРѕР·РґР°Р№С‚Рµ РёР»Рё РѕС‚РєСЂРѕР№С‚Рµ РјРѕРґРµР»СЊ: File -> New / Open.",
-           vbExclamation, "РЎС‚СЂРѕР№РљРѕРЅС‚СЂРѕР»СЊ"
+    Report "Готово. Успешных вызовов: " & gOk & ", ошибок: " & gBad & "."
 End Sub
 
 
 '--------------------------------------------------------------------
-'  Р’СЃРїРѕРјРѕРіР°С‚РµР»СЊРЅС‹Рµ РїСЂРѕС†РµРґСѓСЂС‹: СЃРѕР·РґР°РЅРёРµ СЌР»РµРјРµРЅС‚РѕРІ РјРѕРґРµР»Рё
+'  Служебные процедуры
 '--------------------------------------------------------------------
-Private Function NewActor(name As String) As RoseActor
+Sub Report(text)
+    Dim s
+    s = text
+    If gBad > 0 Then
+        s = s & vbCrLf & vbCrLf & "Первые замечания:" & vbCrLf & Left(gLog, 900)
+    End If
+    MsgBox s, 64, "СтройКонтроль"
+End Sub
+
+Sub Log(text)
+    If Len(gLog) < 3000 Then
+        gLog = gLog & "- " & text & vbCrLf
+    End If
+End Sub
+
+Sub Ok1()
+    gOk = gOk + 1
+    Err.Clear
+End Sub
+
+Sub Fail1(what)
+    gBad = gBad + 1
+    Log what & " -> " & Err.Number & " " & Err.Description
+    Err.Clear
+End Sub
+
+' Модель: пробуем три способа доступа к коллекции
+Function FirstModel(proj)
+    Dim c
+
     On Error Resume Next
-    Set NewActor = theModel.AddActor(name)
-    If Err.Number = 0 Then
-        created = created + 1
-    Else
-        failed = failed + 1
+    Set FirstModel = Nothing
+
+    Set c = proj.Models
+    If Err.Number <> 0 Then
+        Log "proj.Models: " & Err.Description
+        Err.Clear
+        Exit Function
+    End If
+
+    Set FirstModel = c.GetFirst
+    If Err.Number = 0 And Not (FirstModel Is Nothing) Then
+        Err.Clear
+        Exit Function
+    End If
+    Err.Clear
+
+    Set FirstModel = c.Item(1)
+    If Err.Number = 0 And Not (FirstModel Is Nothing) Then
+        Err.Clear
+        Exit Function
+    End If
+    Err.Clear
+
+    Set FirstModel = c.Item(0)
+    If Err.Number <> 0 Then
+        Log "Models.Item: " & Err.Description
     End If
     Err.Clear
 End Function
 
-Private Function NewUseCase(name As String) As RoseUseCase
+' Элемент модели: what = "uc" | "actor" | "state" | "activity"
+Function NewItem(what, nm)
     On Error Resume Next
-    Set NewUseCase = theModel.AddUseCase(name)
-    If Err.Number = 0 Then created = created + 1 Else failed = failed + 1
+    Set NewItem = Nothing
+
+    If what = "uc" Then
+        Set NewItem = gModel.AddUseCase(nm)
+    ElseIf what = "actor" Then
+        Set NewItem = gModel.AddActor(nm)
+    ElseIf what = "state" Then
+        Set NewItem = gModel.AddState(nm)
+    ElseIf what = "activity" Then
+        Set NewItem = gModel.AddActivity(nm)
+    End If
+
+    If Err.Number = 0 And Not (NewItem Is Nothing) Then
+        Ok1
+    Else
+        Fail1 "Add (" & what & ": " & nm & ")"
+        Set NewItem = Nothing
+    End If
     Err.Clear
 End Function
 
-' РђСЃСЃРѕС†РёР°С†РёСЏ В«Р°РєС‚С‘СЂ вЂ” РІР°СЂРёР°РЅС‚ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏВ».
-' Р”РёР°РіСЂР°РјРјР° РІР°СЂРёР°РЅС‚РѕРІ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ РІ Rose вЂ” С‡Р°СЃС‚РЅС‹Р№ СЃР»СѓС‡Р°Р№ РґРёР°РіСЂР°РјРјС‹
-' РєР»Р°СЃСЃРѕРІ, РїРѕСЌС‚РѕРјСѓ СЃРІСЏР·Рё РґРѕР±Р°РІР»СЏСЋС‚СЃСЏ РјРµС‚РѕРґРѕРј AddAssociation.
-Private Sub Link(diagram As RoseClassDiagram, act As RoseActor, uc As RoseUseCase)
-    Dim assoc As RoseAssociation
+' Диаграмма: what = "uc" | "statechart" | "activity"
+Function NewDiagram(what, nm)
     On Error Resume Next
-    Set assoc = theModel.AddAssociation(act, uc)
-    If Err.Number = 0 Then
-        diagram.AddAssociation assoc
-        created = created + 1
+    Set NewDiagram = Nothing
+
+    If what = "uc" Then
+        Set NewDiagram = gModel.AddUseCaseDiagram(nm)
+    ElseIf what = "statechart" Then
+        Set NewDiagram = gModel.AddStatechartDiagram(nm)
+    ElseIf what = "activity" Then
+        Set NewDiagram = gModel.AddActivityDiagram(nm)
+    End If
+
+    If Err.Number = 0 And Not (NewDiagram Is Nothing) Then
+        Ok1
     Else
-        failed = failed + 1
+        Fail1 "AddDiagram (" & what & ": " & nm & ")"
+        Set NewDiagram = Nothing
     End If
     Err.Clear
-End Sub
+End Function
 
-' РћС‚РЅРѕС€РµРЅРёРµ В«includeВ» вЂ” Р·Р°РІРёСЃРёРјРѕСЃС‚СЊ СЃРѕ СЃС‚РµСЂРµРѕС‚РёРїРѕРј include.
-Private Sub Include(diagram As RoseClassDiagram, baseUC As RoseUseCase, incUC As RoseUseCase)
-    Dim dep As RoseDependency
+' Размещение элемента на диаграмме
+Sub PutActor(d, obj)
+    If d Is Nothing Or obj Is Nothing Then Exit Sub
     On Error Resume Next
-    Set dep = theModel.AddDependency(baseUC, incUC)
-    If Err.Number = 0 Then
-        dep.Stereotype = "include"
-        diagram.AddDependency dep
-        created = created + 1
-    Else
-        failed = failed + 1
-    End If
-    Err.Clear
+    d.AddActor obj
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddActor"
 End Sub
 
-
-'--------------------------------------------------------------------
-'  1. Р’Р°СЂРёР°РЅС‚С‹ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ вЂ” РІСЃРµ СЂРѕР»Рё
-'--------------------------------------------------------------------
-Private Sub UseCaseAll()
-    Dim d As RoseClassDiagram
-    Dim aAdmin As RoseActor, aPto As RoseActor, aSup As RoseActor
-    Dim aFore As RoseActor, aAcc As RoseActor
-    Dim ucLogin As RoseUseCase, ucEst As RoseUseCase, ucFix As RoseUseCase
-    Dim ucDeliv As RoseUseCase, ucAct As RoseUseCase, ucUse As RoseUseCase
-    Dim ucDev As RoseUseCase, ucRep As RoseUseCase, ucArch As RoseUseCase
-    Dim ucMat As RoseUseCase, ucStock As RoseUseCase, ucUser As RoseUseCase
-
-    Set aAdmin = NewActor("РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ")
-    Set aPto = NewActor("РРЅР¶РµРЅРµСЂ РџРўРћ")
-    Set aSup = NewActor("РЎРЅР°Р±Р¶РµРЅРµС†")
-    Set aFore = NewActor("РџСЂРѕСЂР°Р±")
-    Set aAcc = NewActor("Р‘СѓС…РіР°Р»С‚РµСЂ")
-
-    Set ucLogin = NewUseCase("Р’РѕР№С‚Рё РІ СЃРёСЃС‚РµРјСѓ")
-    Set ucEst = NewUseCase("Р’РµСЃС‚Рё СЃРјРµС‚С‹ Рё РїРѕР·РёС†РёРё")
-    Set ucFix = NewUseCase("РЈС‚РІРµСЂРґРёС‚СЊ СЃРјРµС‚Сѓ Рё РІРІРµСЃС‚Рё РІ СЂР°Р±РѕС‚Сѓ")
-    Set ucDeliv = NewUseCase("РћС„РѕСЂРјРёС‚СЊ РїРѕСЃС‚СѓРїР»РµРЅРёРµ РјР°С‚РµСЂРёР°Р»РѕРІ")
-    Set ucAct = NewUseCase("Р—Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊ Р°РєС‚ РІС‹РїРѕР»РЅРµРЅРЅС‹С… СЂР°Р±РѕС‚")
-    Set ucUse = NewUseCase("РЎРјРѕС‚СЂРµС‚СЊ Р¶СѓСЂРЅР°Р» СЃРїРёСЃР°РЅРёР№")
-    Set ucDev = NewUseCase("РђРЅР°Р»РёР·РёСЂРѕРІР°С‚СЊ РѕС‚РєР»РѕРЅРµРЅРёСЏ")
-    Set ucRep = NewUseCase("Р¤РѕСЂРјРёСЂРѕРІР°С‚СЊ РѕС‚С‡С‘С‚С‹ Рё СЌРєСЃРїРѕСЂС‚")
-    Set ucArch = NewUseCase("РђСЂС…РёРІРёСЂРѕРІР°С‚СЊ СЃРјРµС‚Сѓ")
-    Set ucMat = NewUseCase("Р’РµСЃС‚Рё СЃРїСЂР°РІРѕС‡РЅРёРє РјР°С‚РµСЂРёР°Р»РѕРІ")
-    Set ucStock = NewUseCase("РЎРјРѕС‚СЂРµС‚СЊ РѕСЃС‚Р°С‚РєРё Рё РґРµС„РёС†РёС‚")
-    Set ucUser = NewUseCase("РЈРїСЂР°РІР»СЏС‚СЊ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏРјРё Рё СЂРѕР»СЏРјРё")
-
-    Set d = theModel.AddUseCaseDiagram("Р’Р вЂ” РІСЃРµ СЂРѕР»Рё")
-    d.AddActor aAdmin
-    d.AddActor aPto
-    d.AddActor aSup
-    d.AddActor aFore
-    d.AddActor aAcc
-    d.AddUseCase ucLogin
-    d.AddUseCase ucEst
-    d.AddUseCase ucFix
-    d.AddUseCase ucDeliv
-    d.AddUseCase ucAct
-    d.AddUseCase ucUse
-    d.AddUseCase ucDev
-    d.AddUseCase ucRep
-    d.AddUseCase ucArch
-    d.AddUseCase ucMat
-    d.AddUseCase ucStock
-    d.AddUseCase ucUser
-
-    ' Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ: РїРѕР»РЅС‹Р№ РґРѕСЃС‚СѓРї, РІРєР»СЋС‡Р°СЏ СѓС‡С‘С‚РЅС‹Рµ Р·Р°РїРёСЃРё Рё Р¶СѓСЂРЅР°Р»
-    Call Link(d, aAdmin, ucLogin)
-    Call Link(d, aAdmin, ucUser)
-    Call Link(d, aAdmin, ucMat)
-    Call Link(d, aAdmin, ucEst)
-    Call Link(d, aAdmin, ucArch)
-    ' РёРЅР¶РµРЅРµСЂ РџРўРћ: СЃРјРµС‚С‹, Р°РєС‚С‹ СЂР°Р±РѕС‚, РѕС‚РєР»РѕРЅРµРЅРёСЏ Рё РѕС‚С‡С‘С‚С‹
-    Call Link(d, aPto, ucLogin)
-    Call Link(d, aPto, ucEst)
-    Call Link(d, aPto, ucFix)
-    Call Link(d, aPto, ucAct)
-    Call Link(d, aPto, ucDev)
-    Call Link(d, aPto, ucRep)
-    Call Link(d, aPto, ucArch)
-    ' СЃРЅР°Р±Р¶РµРЅРµС†: РїРѕСЃС‚Р°РІС‰РёРєРё, РїРѕСЃС‚СѓРїР»РµРЅРёСЏ, РґРµС„РёС†РёС‚
-    Call Link(d, aSup, ucLogin)
-    Call Link(d, aSup, ucDeliv)
-    Call Link(d, aSup, ucStock)
-    ' РїСЂРѕСЂР°Р±: Р°РєС‚С‹ СЂР°Р±РѕС‚ Рё РїСЂРѕСЃРјРѕС‚СЂ СЃРїРёСЃР°РЅРёР№
-    Call Link(d, aFore, ucLogin)
-    Call Link(d, aFore, ucAct)
-    Call Link(d, aFore, ucUse)
-    ' Р±СѓС…РіР°Р»С‚РµСЂ: РѕС‚С‡С‘С‚С‹, РѕС‚РєР»РѕРЅРµРЅРёСЏ, С„РёРЅР°РЅСЃС‹
-    Call Link(d, aAcc, ucLogin)
-    Call Link(d, aAcc, ucDev)
-    Call Link(d, aAcc, ucRep)
-
-    ' РІРєР»СЋС‡Р°РµРјС‹Рµ РІР°СЂРёР°РЅС‚С‹ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ
-    Dim ucItems As RoseUseCase, ucInWork As RoseUseCase
-    Dim ucWriteOff As RoseUseCase, ucCheck As RoseUseCase
-    Set ucItems = NewUseCase("РџСЂРѕРІРµСЂРёС‚СЊ РїРѕР»РЅРѕС‚Сѓ РїРѕР·РёС†РёР№")
-    Set ucInWork = NewUseCase("Р’С‹Р±СЂР°С‚СЊ СЃРјРµС‚Сѓ В«Р’ СЂР°Р±РѕС‚РµВ»")
-    Set ucWriteOff = NewUseCase("РЎРїРёСЃР°С‚СЊ РјР°С‚РµСЂРёР°Р»С‹ РїРѕ Р°РєС‚Сѓ")
-    Set ucCheck = NewUseCase("РџСЂРѕРІРµСЂРёС‚СЊ РѕСЃС‚Р°С‚РѕРє Рё РґРµС„РёС†РёС‚")
-    d.AddUseCase ucItems
-    d.AddUseCase ucInWork
-    d.AddUseCase ucWriteOff
-    d.AddUseCase ucCheck
-
-    Call Include(d, ucFix, ucItems)
-    Call Include(d, ucAct, ucInWork)
-    Call Include(d, ucAct, ucWriteOff)
-    Call Include(d, ucDeliv, ucCheck)
-End Sub
-
-
-'--------------------------------------------------------------------
-'  2. Р’Р°СЂРёР°РЅС‚С‹ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ вЂ” СЃРЅР°Р±Р¶РµРЅРµС† Рё РїСЂРѕСЂР°Р±
-'--------------------------------------------------------------------
-Private Sub UseCaseStore()
-    Dim d As RoseClassDiagram
-    Dim aSup As RoseActor, aFore As RoseActor
-    Dim uc1 As RoseUseCase, uc2 As RoseUseCase, uc3 As RoseUseCase
-    Dim uc4 As RoseUseCase, uc5 As RoseUseCase, uc6 As RoseUseCase
-    Dim uc7 As RoseUseCase
-
-    Set aSup = NewActor("РЎРЅР°Р±Р¶РµРЅРµС†")
-    Set aFore = NewActor("РџСЂРѕСЂР°Р±")
-
-    Set uc1 = NewUseCase("Р’РµСЃС‚Рё РїРѕСЃС‚Р°РІС‰РёРєРѕРІ")
-    Set uc2 = NewUseCase("РћС„РѕСЂРјРёС‚СЊ РїРѕСЃС‚СѓРїР»РµРЅРёРµ")
-    Set uc3 = NewUseCase("Р—Р°РєСѓРїРёС‚СЊ РґРµС„РёС†РёС‚")
-    Set uc4 = NewUseCase("Р—Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊ Р°РєС‚ СЂР°Р±РѕС‚")
-    Set uc5 = NewUseCase("РЎРјРѕС‚СЂРµС‚СЊ Р°РєС‚С‹ Рё СЃРїРёСЃР°РЅРёСЏ")
-    Set uc6 = NewUseCase("РќР°РїРµС‡Р°С‚Р°С‚СЊ Р°РєС‚")
-    Set uc7 = NewUseCase("РЎРјРѕС‚СЂРµС‚СЊ РѕСЃС‚Р°С‚РєРё РЅР° РѕР±СЉРµРєС‚Рµ")
-
-    Set d = theModel.AddUseCaseDiagram("Р’Р вЂ” СЃРЅР°Р±Р¶РµРЅРµС† Рё РїСЂРѕСЂР°Р±")
-    d.AddActor aSup
-    d.AddActor aFore
-    d.AddUseCase uc1
-    d.AddUseCase uc2
-    d.AddUseCase uc3
-    d.AddUseCase uc4
-    d.AddUseCase uc5
-    d.AddUseCase uc6
-    d.AddUseCase uc7
-
-    Call Link(d, aSup, uc1)
-    Call Link(d, aSup, uc2)
-    Call Link(d, aSup, uc3)
-    Call Link(d, aFore, uc4)
-    Call Link(d, aFore, uc5)
-    Call Link(d, aFore, uc6)
-    Call Link(d, aFore, uc7)
-
-    Dim ucCheck As RoseUseCase, ucInWork As RoseUseCase, ucWriteOff As RoseUseCase
-    Set ucCheck = NewUseCase("РџСЂРѕРІРµСЂРёС‚СЊ РѕСЃС‚Р°С‚РѕРє Рё РґРµС„РёС†РёС‚")
-    Set ucInWork = NewUseCase("Р’С‹Р±СЂР°С‚СЊ СЃРјРµС‚Сѓ В«Р’ СЂР°Р±РѕС‚РµВ»")
-    Set ucWriteOff = NewUseCase("РЎРїРёСЃР°С‚СЊ РјР°С‚РµСЂРёР°Р»С‹ РїРѕ Р°РєС‚Сѓ")
-    d.AddUseCase ucCheck
-    d.AddUseCase ucInWork
-    d.AddUseCase ucWriteOff
-
-    Call Include(d, uc2, ucCheck)
-    Call Include(d, uc4, ucInWork)
-    Call Include(d, uc4, ucWriteOff)
-End Sub
-
-
-'--------------------------------------------------------------------
-'  3. Р”РёР°РіСЂР°РјРјР° СЃРѕСЃС‚РѕСЏРЅРёР№ СЃРјРµС‚С‹
-'--------------------------------------------------------------------
-Private Sub StateEstimate()
-    Dim d As RoseStateDiagram
-    Dim sDraft As RoseState, sReview As RoseState, sAppr As RoseState
-    Dim sWork As RoseState, sArch As RoseState
-
-    Set sDraft = theModel.AddState("Р§РµСЂРЅРѕРІРёРє")
-    Set sReview = theModel.AddState("РќР° РїСЂРѕРІРµСЂРєРµ")
-    Set sAppr = theModel.AddState("РЈС‚РІРµСЂР¶РґРµРЅР°")
-    Set sWork = theModel.AddState("Р’ СЂР°Р±РѕС‚Рµ")
-    Set sArch = theModel.AddState("РђСЂС…РёРІ")
-
-    Set d = theModel.AddStatechartDiagram("РЎРѕСЃС‚РѕСЏРЅРёСЏ СЃРјРµС‚С‹")
-    d.AddState sDraft
-    d.AddState sReview
-    d.AddState sAppr
-    d.AddState sWork
-    d.AddState sArch
-
-    ' Р§РµСЂРЅРѕРІРёРє: РїСЂР°РІРєР° СЃРѕСЃС‚Р°РІР° Рё СЃСѓРјРј; РїРѕР·РёС†РёР№ РјРѕР¶РµС‚ РЅРµ Р±С‹С‚СЊ
-    Call Transition(d, sDraft, sReview, "РїРµСЂРµРґР°С‚СЊ РЅР° РїСЂРѕРІРµСЂРєСѓ")
-    Call Transition(d, sReview, sDraft, "РІРµСЂРЅСѓС‚СЊ РЅР° РґРѕСЂР°Р±РѕС‚РєСѓ")
-    Call Transition(d, sDraft, sAppr, "РїРѕРґС‚РІРµСЂРґРёС‚СЊ [РµСЃС‚СЊ РїРѕР·РёС†РёРё]")
-    Call Transition(d, sReview, sAppr, "РїРѕРґС‚РІРµСЂРґРёС‚СЊ [РµСЃС‚СЊ РїРѕР·РёС†РёРё]")
-    Call Transition(d, sAppr, sWork, "РІ СЂР°Р±РѕС‚Сѓ")
-    Call Transition(d, sWork, sWork, "Р°РєС‚ СЂР°Р±РѕС‚: С„Р°РєС‚ РїРѕ РїРѕР·РёС†РёСЏРј")
-    Call Transition(d, sAppr, sArch, "РІ Р°СЂС…РёРІ")
-    Call Transition(d, sWork, sArch, "РІ Р°СЂС…РёРІ")
-    Call Transition(d, sArch, sArch, "РїСЂРѕСЃРјРѕС‚СЂ Рё РѕС‚С‡С‘С‚С‹")
-End Sub
-
-Private Sub Transition(d As RoseStateDiagram, fromState As RoseState, _
-                       toState As RoseState, name As String)
-    Dim tr As RoseTransition
+Sub PutUseCase(d, obj)
+    If d Is Nothing Or obj Is Nothing Then Exit Sub
     On Error Resume Next
-    Set tr = theModel.AddStateTransition(fromState, toState)
-    If Err.Number = 0 Then
-        tr.Name = name
-        d.AddStateTransition tr
-        created = created + 1
-    Else
-        failed = failed + 1
-    End If
-    Err.Clear
+    d.AddUseCase obj
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddUseCase"
 End Sub
 
-
-'--------------------------------------------------------------------
-'  4. Р”РµСЏС‚РµР»СЊРЅРѕСЃС‚СЊ вЂ” РѕС„РѕСЂРјР»РµРЅРёРµ Р°РєС‚Р° РІС‹РїРѕР»РЅРµРЅРЅС‹С… СЂР°Р±РѕС‚
-'--------------------------------------------------------------------
-Private Sub ActivityAct()
-    Dim d As RoseActivityDiagram
-    Dim laneFore As RoseSwimlane, laneSys As RoseSwimlane, laneStock As RoseSwimlane
-    Dim a1 As RoseActivity, a2 As RoseActivity, a3 As RoseActivity
-    Dim a4 As RoseActivity, a5 As RoseActivity, a6 As RoseActivity
-    Dim a7 As RoseActivity, a8 As RoseActivity, a9 As RoseActivity
-    Dim a10 As RoseActivity, a11 As RoseActivity, a12 As RoseActivity
-
-    Set d = theModel.AddActivityDiagram("Р”РµСЏС‚РµР»СЊРЅРѕСЃС‚СЊ вЂ” РѕС„РѕСЂРјР»РµРЅРёРµ Р°РєС‚Р° СЂР°Р±РѕС‚")
-    Set laneFore = d.AddSwimlane("РџСЂРѕСЂР°Р±")
-    Set laneSys = d.AddSwimlane("РЎРёСЃС‚РµРјР°")
-    Set laneStock = d.AddSwimlane("РЎРєР»Р°Рґ")
-
-    Set a1 = laneFore.AddActivity("РћС‚РєСЂС‹С‚СЊ Р°РєС‚ СЂР°Р±РѕС‚")
-    Set a2 = laneFore.AddActivity("Р’С‹Р±СЂР°С‚СЊ СЃРјРµС‚Сѓ В«Р’ СЂР°Р±РѕС‚РµВ»")
-    Set a3 = laneFore.AddActivity("Р’РЅРµСЃС‚Рё РѕР±СЉС‘РјС‹ СЂР°Р±РѕС‚")
-    Set a4 = laneFore.AddActivity("Р”РѕР±Р°РІРёС‚СЊ РјР°С‚РµСЂРёР°Р»С‹ РїРѕ СЃРјРµС‚Рµ")
-    Set a5 = laneSys.AddActivity("РџСЂРѕРІРµСЂРёС‚СЊ РѕСЃС‚Р°С‚РѕРє Рё С†РµРЅС‹")
-    Set a6 = laneSys.AddActivity("РџСЂРµРґСѓРїСЂРµРґРёС‚СЊ Рѕ РЅРµС…РІР°С‚РєРµ")
-    Set a7 = laneSys.AddActivity("Р Р°СЃСЃС‡РёС‚Р°С‚СЊ РёС‚РѕРіРё Р°РєС‚Р°")
-    Set a8 = laneSys.AddActivity("РЎРѕС…СЂР°РЅРёС‚СЊ Р°РєС‚ Рё СЃРїРёСЃР°РЅРёСЏ")
-    Set a9 = laneStock.AddActivity("РЈРјРµРЅСЊС€РёС‚СЊ РѕСЃС‚Р°С‚РѕРє СЃРєР»Р°РґР°")
-    Set a10 = laneStock.AddActivity("Р—Р°РїРёСЃР°С‚СЊ РґРІРёР¶РµРЅРёРµ РІ Р¶СѓСЂРЅР°Р»")
-    Set a11 = laneSys.AddActivity("РЎС„РѕСЂРјРёСЂРѕРІР°С‚СЊ РїРµС‡Р°С‚РЅСѓСЋ С„РѕСЂРјСѓ")
-    Set a12 = laneFore.AddActivity("РџРѕРґРїРёСЃР°С‚СЊ Рё РїРµСЂРµРґР°С‚СЊ Р°РєС‚")
-
-    Call Flow(d, a1, a2)
-    Call Flow(d, a2, a3)
-    Call Flow(d, a3, a4)
-    Call Flow(d, a4, a5)
-    Call Flow(d, a5, a6)
-    Call Flow(d, a5, a7)
-    Call Flow(d, a6, a4)
-    Call Flow(d, a7, a8)
-    Call Flow(d, a8, a9)
-    Call Flow(d, a9, a10)
-    Call Flow(d, a10, a11)
-    Call Flow(d, a11, a12)
-End Sub
-
-Private Sub Flow(d As RoseActivityDiagram, fromAct As RoseActivity, toAct As RoseActivity)
-    Dim tr As RoseTransition
+Sub PutState(d, obj)
+    If d Is Nothing Or obj Is Nothing Then Exit Sub
     On Error Resume Next
-    Set tr = theModel.AddTransition(fromAct, toAct)
-    If Err.Number = 0 Then
-        d.AddTransition tr
-        created = created + 1
-    Else
-        failed = failed + 1
+    d.AddState obj
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddState"
+End Sub
+
+' Ассоциация "актёр - вариант использования"
+Sub AddAssoc(d, act, uc)
+    Dim rel
+    If d Is Nothing Or act Is Nothing Or uc Is Nothing Then Exit Sub
+    On Error Resume Next
+    Set rel = gModel.AddAssociation(act, uc)
+    If Err.Number <> 0 Then
+        Fail1 "AddAssociation"
+        Exit Sub
     End If
-    Err.Clear
+    Ok1
+    d.AddAssociation rel
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddAssociation"
+End Sub
+
+' Зависимость со стереотипом include
+Sub AddInclude(d, baseUc, incUc)
+    Dim dep
+    If d Is Nothing Or baseUc Is Nothing Or incUc Is Nothing Then Exit Sub
+    On Error Resume Next
+    Set dep = gModel.AddDependency(baseUc, incUc)
+    If Err.Number <> 0 Then
+        Fail1 "AddDependency"
+        Exit Sub
+    End If
+    Ok1
+    dep.Stereotype = "include"
+    If Err.Number = 0 Then Ok1 Else Fail1 "dependency.Stereotype"
+    d.AddDependency dep
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddDependency"
+End Sub
+
+' Переход диаграммы состояний
+Sub AddStateTrans(d, s1, s2, nm)
+    Dim tr
+    If d Is Nothing Or s1 Is Nothing Or s2 Is Nothing Then Exit Sub
+    On Error Resume Next
+    Set tr = gModel.AddStateTransition(s1, s2)
+    If Err.Number <> 0 Then
+        Fail1 "AddStateTransition"
+        Exit Sub
+    End If
+    Ok1
+    tr.Name = nm
+    If Err.Number = 0 Then Ok1 Else Fail1 "transition.Name"
+    d.AddStateTransition tr
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddStateTransition"
+End Sub
+
+' Переход диаграммы деятельности
+Sub AddFlow(d, a1, a2)
+    Dim tr
+    If d Is Nothing Or a1 Is Nothing Or a2 Is Nothing Then Exit Sub
+    On Error Resume Next
+    Set tr = gModel.AddTransition(a1, a2)
+    If Err.Number <> 0 Then
+        Fail1 "AddTransition"
+        Exit Sub
+    End If
+    Ok1
+    d.AddTransition tr
+    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddTransition"
 End Sub
 
 
 '--------------------------------------------------------------------
-'  5. Р”РµСЏС‚РµР»СЊРЅРѕСЃС‚СЊ вЂ” Р°РЅР°Р»РёР· РѕС‚РєР»РѕРЅРµРЅРёР№ РїРѕ РѕР±СЉРµРєС‚Сѓ
+'  1. Варианты использования - все роли
 '--------------------------------------------------------------------
-Private Sub ActivityDeviation()
-    Dim d As RoseActivityDiagram
-    Dim lanePto As RoseSwimlane, laneSys As RoseSwimlane
-    Dim b1 As RoseActivity, b2 As RoseActivity, b3 As RoseActivity
-    Dim b4 As RoseActivity, b5 As RoseActivity, b6 As RoseActivity
-    Dim b7 As RoseActivity, b8 As RoseActivity, b9 As RoseActivity
-    Dim b10 As RoseActivity
+Sub UseCaseAll
+    Dim d
+    Dim aAdmin, aPto, aSup, aFore, aAcc
+    Dim ucLogin, ucEst, ucFix, ucDeliv, ucAct
+    Dim ucUse, ucDev, ucRep, ucArch, ucMat, ucStock, ucUser
+    Dim ucItems, ucInWork, ucWriteOff, ucCheck
 
-    Set d = theModel.AddActivityDiagram("Р”РµСЏС‚РµР»СЊРЅРѕСЃС‚СЊ вЂ” Р°РЅР°Р»РёР· РѕС‚РєР»РѕРЅРµРЅРёР№")
-    Set lanePto = d.AddSwimlane("РРЅР¶РµРЅРµСЂ РџРўРћ")
-    Set laneSys = d.AddSwimlane("РЎРёСЃС‚РµРјР°")
+    Set aAdmin = NewItem("actor", "Администратор")
+    Set aPto = NewItem("actor", "Инженер ПТО")
+    Set aSup = NewItem("actor", "Снабженец")
+    Set aFore = NewItem("actor", "Прораб")
+    Set aAcc = NewItem("actor", "Бухгалтер")
 
-    Set b1 = lanePto.AddActivity("Р’С‹Р±СЂР°С‚СЊ РѕР±СЉРµРєС‚ Рё РїРµСЂРёРѕРґ")
-    Set b2 = laneSys.AddActivity("РЎРѕР±СЂР°С‚СЊ РїР»Р°РЅ РїРѕ СЃРјРµС‚Р°Рј")
-    Set b3 = laneSys.AddActivity("РЎРѕР±СЂР°С‚СЊ С„Р°РєС‚ РїРѕ Р°РєС‚Р°Рј")
-    Set b4 = laneSys.AddActivity("Р Р°СЃСЃС‡РёС‚Р°С‚СЊ РѕС‚РєР»РѕРЅРµРЅРёСЏ О”Q, О”P, О”S")
-    Set b5 = laneSys.AddActivity("РљР»Р°СЃСЃРёС„РёС†РёСЂРѕРІР°С‚СЊ РѕС‚РєР»РѕРЅРµРЅРёСЏ")
-    Set b6 = laneSys.AddActivity("РџРѕРєР°Р·Р°С‚СЊ РѕС‚С‡С‘С‚ Рё РіСЂР°С„РёРєРё")
-    Set b7 = lanePto.AddActivity("РџСЂРѕР°РЅР°Р»РёР·РёСЂРѕРІР°С‚СЊ РєСЂРёС‚РёС‡РµСЃРєРёРµ РїРѕР·РёС†РёРё")
-    Set b8 = laneSys.AddActivity("РЎС„РѕСЂРјРёСЂРѕРІР°С‚СЊ XLSX, CSV РёР»Рё PDF")
-    Set b9 = lanePto.AddActivity("РџРµСЂРµРґР°С‚СЊ РѕС‚С‡С‘С‚ СЂСѓРєРѕРІРѕРґРёС‚РµР»СЋ")
-    Set b10 = laneSys.AddActivity("Р—Р°РїРёСЃР°С‚СЊ РґРµР№СЃС‚РІРёРµ РІ Р¶СѓСЂРЅР°Р»")
+    Set ucLogin = NewItem("uc", "Войти в систему")
+    Set ucEst = NewItem("uc", "Вести сметы и позиции")
+    Set ucFix = NewItem("uc", "Утвердить смету и ввести в работу")
+    Set ucDeliv = NewItem("uc", "Оформить поступление материалов")
+    Set ucAct = NewItem("uc", "Зарегистрировать акт выполненных работ")
+    Set ucUse = NewItem("uc", "Смотреть журнал списаний")
+    Set ucDev = NewItem("uc", "Анализировать отклонения")
+    Set ucRep = NewItem("uc", "Формировать отчёты и экспорт")
+    Set ucArch = NewItem("uc", "Архивировать смету")
+    Set ucMat = NewItem("uc", "Вести справочник материалов")
+    Set ucStock = NewItem("uc", "Смотреть остатки и дефицит")
+    Set ucUser = NewItem("uc", "Управлять пользователями и ролями")
+    Set ucItems = NewItem("uc", "Проверить полноту позиций")
+    Set ucInWork = NewItem("uc", "Выбрать смету «В работе»")
+    Set ucWriteOff = NewItem("uc", "Списать материалы по акту")
+    Set ucCheck = NewItem("uc", "Проверить остаток и дефицит")
 
-    Call Flow(d, b1, b2)
-    Call Flow(d, b2, b3)
-    Call Flow(d, b3, b4)
-    Call Flow(d, b4, b5)
-    Call Flow(d, b5, b6)
-    Call Flow(d, b6, b7)
-    Call Flow(d, b7, b8)
-    Call Flow(d, b8, b9)
-    Call Flow(d, b9, b10)
+    Set d = NewDiagram("uc", "ВИ - все роли")
+    Call PutActor(d, aAdmin)
+    Call PutActor(d, aPto)
+    Call PutActor(d, aSup)
+    Call PutActor(d, aFore)
+    Call PutActor(d, aAcc)
+    Call PutUseCase(d, ucLogin)
+    Call PutUseCase(d, ucEst)
+    Call PutUseCase(d, ucFix)
+    Call PutUseCase(d, ucDeliv)
+    Call PutUseCase(d, ucAct)
+    Call PutUseCase(d, ucUse)
+    Call PutUseCase(d, ucDev)
+    Call PutUseCase(d, ucRep)
+    Call PutUseCase(d, ucArch)
+    Call PutUseCase(d, ucMat)
+    Call PutUseCase(d, ucStock)
+    Call PutUseCase(d, ucUser)
+    Call PutUseCase(d, ucItems)
+    Call PutUseCase(d, ucInWork)
+    Call PutUseCase(d, ucWriteOff)
+    Call PutUseCase(d, ucCheck)
+
+    Call AddAssoc(d, aAdmin, ucLogin)
+    Call AddAssoc(d, aAdmin, ucUser)
+    Call AddAssoc(d, aAdmin, ucMat)
+    Call AddAssoc(d, aAdmin, ucEst)
+    Call AddAssoc(d, aAdmin, ucArch)
+    Call AddAssoc(d, aPto, ucLogin)
+    Call AddAssoc(d, aPto, ucEst)
+    Call AddAssoc(d, aPto, ucFix)
+    Call AddAssoc(d, aPto, ucAct)
+    Call AddAssoc(d, aPto, ucDev)
+    Call AddAssoc(d, aPto, ucRep)
+    Call AddAssoc(d, aPto, ucArch)
+    Call AddAssoc(d, aSup, ucLogin)
+    Call AddAssoc(d, aSup, ucDeliv)
+    Call AddAssoc(d, aSup, ucStock)
+    Call AddAssoc(d, aFore, ucLogin)
+    Call AddAssoc(d, aFore, ucAct)
+    Call AddAssoc(d, aFore, ucUse)
+    Call AddAssoc(d, aAcc, ucLogin)
+    Call AddAssoc(d, aAcc, ucDev)
+    Call AddAssoc(d, aAcc, ucRep)
+
+    Call AddInclude(d, ucFix, ucItems)
+    Call AddInclude(d, ucAct, ucInWork)
+    Call AddInclude(d, ucAct, ucWriteOff)
+    Call AddInclude(d, ucDeliv, ucCheck)
+End Sub
+
+
+'--------------------------------------------------------------------
+'  2. Варианты использования - снабженец и прораб
+'--------------------------------------------------------------------
+Sub UseCaseStore
+    Dim d
+    Dim aSup, aFore
+    Dim uc1, uc2, uc3, uc4, uc5, uc6, uc7
+    Dim ucCheck, ucInWork, ucWriteOff
+
+    Set aSup = NewItem("actor", "Снабженец")
+    Set aFore = NewItem("actor", "Прораб")
+
+    Set uc1 = NewItem("uc", "Вести поставщиков")
+    Set uc2 = NewItem("uc", "Оформить поступление")
+    Set uc3 = NewItem("uc", "Закупить дефицит")
+    Set uc4 = NewItem("uc", "Зарегистрировать акт работ")
+    Set uc5 = NewItem("uc", "Смотреть акты и списания")
+    Set uc6 = NewItem("uc", "Напечатать акт")
+    Set uc7 = NewItem("uc", "Смотреть остатки на объекте")
+    Set ucCheck = NewItem("uc", "Проверить остаток и дефицит")
+    Set ucInWork = NewItem("uc", "Выбрать смету «В работе»")
+    Set ucWriteOff = NewItem("uc", "Списать материалы по акту")
+
+    Set d = NewDiagram("uc", "ВИ - снабженец и прораб")
+    Call PutActor(d, aSup)
+    Call PutActor(d, aFore)
+    Call PutUseCase(d, uc1)
+    Call PutUseCase(d, uc2)
+    Call PutUseCase(d, uc3)
+    Call PutUseCase(d, uc4)
+    Call PutUseCase(d, uc5)
+    Call PutUseCase(d, uc6)
+    Call PutUseCase(d, uc7)
+    Call PutUseCase(d, ucCheck)
+    Call PutUseCase(d, ucInWork)
+    Call PutUseCase(d, ucWriteOff)
+
+    Call AddAssoc(d, aSup, uc1)
+    Call AddAssoc(d, aSup, uc2)
+    Call AddAssoc(d, aSup, uc3)
+    Call AddAssoc(d, aFore, uc4)
+    Call AddAssoc(d, aFore, uc5)
+    Call AddAssoc(d, aFore, uc6)
+    Call AddAssoc(d, aFore, uc7)
+
+    Call AddInclude(d, uc2, ucCheck)
+    Call AddInclude(d, uc4, ucInWork)
+    Call AddInclude(d, uc4, ucWriteOff)
+End Sub
+
+
+'--------------------------------------------------------------------
+'  3. Состояния сметы
+'--------------------------------------------------------------------
+Sub StateEstimate
+    Dim d
+    Dim sDraft, sReview, sAppr, sWork, sArch
+
+    Set sDraft = NewItem("state", "Черновик")
+    Set sReview = NewItem("state", "На проверке")
+    Set sAppr = NewItem("state", "Утверждена")
+    Set sWork = NewItem("state", "В работе")
+    Set sArch = NewItem("state", "Архив")
+
+    Set d = NewDiagram("statechart", "Состояния сметы")
+    Call PutState(d, sDraft)
+    Call PutState(d, sReview)
+    Call PutState(d, sAppr)
+    Call PutState(d, sWork)
+    Call PutState(d, sArch)
+
+    Call AddStateTrans(d, sDraft, sReview, "передать на проверку")
+    Call AddStateTrans(d, sReview, sDraft, "вернуть на доработку")
+    Call AddStateTrans(d, sDraft, sAppr, "подтвердить [есть позиции]")
+    Call AddStateTrans(d, sReview, sAppr, "подтвердить [есть позиции]")
+    Call AddStateTrans(d, sAppr, sWork, "в работу")
+    Call AddStateTrans(d, sWork, sWork, "акт работ: факт по позициям")
+    Call AddStateTrans(d, sAppr, sArch, "в архив")
+    Call AddStateTrans(d, sWork, sArch, "в архив")
+    Call AddStateTrans(d, sArch, sArch, "просмотр и отчёты")
+End Sub
+
+
+'--------------------------------------------------------------------
+'  4. Деятельность - оформление акта выполненных работ
+'--------------------------------------------------------------------
+Sub ActivityAct
+    Dim d
+    Dim laneFore, laneSys, laneStock
+    Dim a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12
+
+    Set d = NewDiagram("activity", "Деятельность - оформление акта работ")
+
+    Set a1 = NewItem("activity", "Открыть акт работ")
+    Set a2 = NewItem("activity", "Выбрать смету «В работе»")
+    Set a3 = NewItem("activity", "Внести объёмы работ")
+    Set a4 = NewItem("activity", "Добавить материалы по смете")
+    Set a5 = NewItem("activity", "Проверить остаток и цены")
+    Set a6 = NewItem("activity", "Предупредить о нехватке")
+    Set a7 = NewItem("activity", "Рассчитать итоги акта")
+    Set a8 = NewItem("activity", "Сохранить акт и списания")
+    Set a9 = NewItem("activity", "Уменьшить остаток склада")
+    Set a10 = NewItem("activity", "Записать движение в журнал")
+    Set a11 = NewItem("activity", "Сформировать печатную форму")
+    Set a12 = NewItem("activity", "Подписать и передать акт")
+
+    Call AddFlow(d, a1, a2)
+    Call AddFlow(d, a2, a3)
+    Call AddFlow(d, a3, a4)
+    Call AddFlow(d, a4, a5)
+    Call AddFlow(d, a5, a6)
+    Call AddFlow(d, a5, a7)
+    Call AddFlow(d, a6, a4)
+    Call AddFlow(d, a7, a8)
+    Call AddFlow(d, a8, a9)
+    Call AddFlow(d, a9, a10)
+    Call AddFlow(d, a10, a11)
+    Call AddFlow(d, a11, a12)
+End Sub
+
+
+'--------------------------------------------------------------------
+'  5. Деятельность - анализ отклонений по объекту
+'--------------------------------------------------------------------
+Sub ActivityDeviation
+    Dim d
+    Dim b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
+
+    Set d = NewDiagram("activity", "Деятельность - анализ отклонений")
+
+    Set b1 = NewItem("activity", "Выбрать объект и период")
+    Set b2 = NewItem("activity", "Собрать план по сметам")
+    Set b3 = NewItem("activity", "Собрать факт по актам")
+    Set b4 = NewItem("activity", "Рассчитать отклонения")
+    Set b5 = NewItem("activity", "Классифицировать отклонения")
+    Set b6 = NewItem("activity", "Показать отчёт и графики")
+    Set b7 = NewItem("activity", "Проанализировать критические позиции")
+    Set b8 = NewItem("activity", "Сформировать XLSX, CSV или PDF")
+    Set b9 = NewItem("activity", "Передать отчёт руководителю")
+    Set b10 = NewItem("activity", "Записать действие в журнал")
+
+    Call AddFlow(d, b1, b2)
+    Call AddFlow(d, b2, b3)
+    Call AddFlow(d, b3, b4)
+    Call AddFlow(d, b4, b5)
+    Call AddFlow(d, b5, b6)
+    Call AddFlow(d, b6, b7)
+    Call AddFlow(d, b7, b8)
+    Call AddFlow(d, b8, b9)
+    Call AddFlow(d, b9, b10)
 End Sub

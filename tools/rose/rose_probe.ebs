@@ -1,0 +1,83 @@
+'====================================================================
+'  Проба RoseScript: что умеет объектная модель вашей Rose
+'  Файл: tools/rose/rose_probe.ebs   (кодировка Windows-1251)
+'  Запуск: Tools -> Scripts -> Run Script... -> выбрать этот файл.
+'  ВАЖНО: запускайте на ЧЕРНОВОЙ модели (File -> New), потому что проба
+'  создаёт в модели несколько служебных элементов "проба ...".
+'  В конце появится окно со списком: OK или текст ошибки по каждому вызову.
+'====================================================================
+
+Sub Main
+    Dim s
+    Dim app
+    Dim proj
+    Dim c
+    Dim model
+    Dim o
+    Dim d
+    Dim lane
+
+    s = ""
+
+    On Error Resume Next
+    Set app = RoseApp
+    s = s & E("RoseApp") & vbCrLf
+
+    Set proj = app.ActiveProject
+    s = s & E("RoseApp.ActiveProject") & vbCrLf
+
+    Set c = proj.Models
+    s = s & E("project.Models") & vbCrLf
+
+    Set model = c.GetFirst
+    s = s & E("Models.GetFirst") & vbCrLf
+    If model Is Nothing Then
+        Set model = c.Item(1)
+        s = s & E("Models.Item(1)") & vbCrLf
+    End If
+
+    Set o = model.AddUseCase("проба ВИ")
+    s = s & E("AddUseCase") & vbCrLf
+
+    Set o = model.AddActor("проба актёр")
+    s = s & E("AddActor") & vbCrLf
+
+    Set d = model.AddUseCaseDiagram("проба ВИ-диаграмма")
+    s = s & E("AddUseCaseDiagram") & vbCrLf
+
+    If Not (d Is Nothing) Then
+        d.AddUseCase o
+        s = s & E("diagram.AddUseCase") & vbCrLf
+    End If
+
+    Set o = model.AddState("проба состояние")
+    s = s & E("AddState") & vbCrLf
+
+    Set d = model.AddStatechartDiagram("проба состояний")
+    s = s & E("AddStatechartDiagram") & vbCrLf
+
+    Set o = model.AddActivity("проба действие")
+    s = s & E("AddActivity") & vbCrLf
+
+    Set d = model.AddActivityDiagram("проба деятельности")
+    s = s & E("AddActivityDiagram") & vbCrLf
+
+    If Not (d Is Nothing) Then
+        Set lane = d.AddSwimlane("проба дорожка")
+        s = s & E("diagram.AddSwimlane") & vbCrLf
+        d.AddActivity o
+        s = s & E("diagram.AddActivity") & vbCrLf
+    End If
+
+    MsgBox s, 64, "Проба RoseScript"
+End Sub
+
+' Возвращает "имя: OK" или "имя: ошибка N - описание" и сбрасывает Err.
+Function E(what)
+    If Err.Number = 0 Then
+        E = what & ": OK"
+    Else
+        E = what & ": ошибка " & Err.Number & " - " & Err.Description
+    End If
+    Err.Clear
+End Function
