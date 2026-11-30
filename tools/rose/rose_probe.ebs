@@ -1,108 +1,64 @@
 ' ---------------------------------------------------------------
-'  RoseScript probe v7: category-based API of the Rose REI.
-'  Model-level Add* methods do not exist (443): elements are added
-'  through Category (package) objects; an actor is a class with
-'  Stereotype = Actor. ASCII only.
-'  Note: a method call used as a statement takes NO parentheses
-'  (d.AddUseCase uc), otherwise Rose gives 'Error 168 ... Expecting: :'.
+'  RoseScript probe v8: which members of the model object work.
+'  v7 showed GetAllCategories -> 442, so we check property reads and
+'  alternative collection getters. ASCII only.
 '  Report is one line separated by ' | ' (no vbCrLf in RoseScript).
 ' ---------------------------------------------------------------
 
 Sub Main
-    Dim model, cats, cat, cl, uc, d, st, act, rel, s, n
+    Dim m, c, s, n
 
-    s = "v7"
+    s = "v8"
     On Error Resume Next
 
-    Set model = RoseApp.CurrentModel
+    Set m = RoseApp.CurrentModel
     s = s & " | model:" & Err.Number
     Err.Clear
 
-    Set cats = model.GetAllCategories
-    s = s & " | GetAllCategories:" & Err.Number
+    s = s & " | m.Name=" & m.Name
+    Err.Clear
+    s = s & " | ver=" & RoseApp.Version
     Err.Clear
 
-    n = cats.Count
-    s = s & " | cats=" & n
+    Set c = m.GetAllCategories()
+    s = s & " | GetAllCategories(): " & Err.Number
     Err.Clear
 
-    Set cat = cats.GetAt(1)
-    s = s & " | GetAt(1):" & Err.Number
-    Err.Clear
-    s = s & " | cat1=" & cat.Name
+    n = c.Count
+    s = s & " | count=" & n
     Err.Clear
 
-    Set uc = cat.AddUseCase("p uc")
-    s = s & " | cat.AddUseCase:" & Err.Number
+    n = m.GetAllCategories.Count
+    s = s & " | chained count:" & Err.Number & "=" & n
     Err.Clear
 
-    Set cl = cat.AddClass("p actor")
-    s = s & " | cat.AddClass:" & Err.Number
+    Set c = m.GetAllUseCases()
+    s = s & " | GetAllUseCases(): " & Err.Number
     Err.Clear
 
-    cl.Stereotype = "Actor"
-    s = s & " | Stereotype:" & Err.Number
+    Set c = m.GetAllClasses()
+    s = s & " | GetAllClasses(): " & Err.Number
     Err.Clear
 
-    Set d = cat.AddUseCaseDiagram("p ucd")
-    s = s & " | cat.AddUseCaseDiagram:" & Err.Number
+    Set c = m.GetAllDiagrams()
+    s = s & " | GetAllDiagrams(): " & Err.Number
     Err.Clear
 
-    d.AddUseCase uc
-    s = s & " | d.AddUseCase:" & Err.Number
+    Set c = m.GetAllPackages()
+    s = s & " | GetAllPackages(): " & Err.Number
     Err.Clear
 
-    d.AddClass cl
-    s = s & " | d.AddClass:" & Err.Number
+    Set c = m.RootCategory
+    s = s & " | RootCategory: " & Err.Number
     Err.Clear
 
-    Set rel = cat.AddAssociation(cl, uc)
-    s = s & " | cat.AddAssociation:" & Err.Number
+    Set c = m.GetSelectedItems()
+    s = s & " | GetSelectedItems: " & Err.Number
     Err.Clear
 
-    d.AddAssociation rel
-    s = s & " | d.AddAssociation:" & Err.Number
+    RoseApp.WriteErrorLog "probe v8 log test"
+    s = s & " | WriteErrorLog: " & Err.Number
     Err.Clear
 
-    Set rel = cat.AddDependency(uc, cl)
-    s = s & " | cat.AddDependency:" & Err.Number
-    Err.Clear
-
-    d.AddDependency rel
-    s = s & " | d.AddDependency:" & Err.Number
-    Err.Clear
-
-    Set d = cat.AddClassDiagram("p cd")
-    s = s & " | cat.AddClassDiagram:" & Err.Number
-    Err.Clear
-
-    Set d = cat.AddStatechartDiagram("p sd")
-    s = s & " | cat.AddStatechartDiagram:" & Err.Number
-    Err.Clear
-
-    d.AddState "p state a"
-    s = s & " | d.AddState(str):" & Err.Number
-    Err.Clear
-
-    Set st = cat.AddState("p state b")
-    s = s & " | cat.AddState(str):" & Err.Number
-    Err.Clear
-
-    Set d = cat.AddActivityDiagram("p ad")
-    s = s & " | cat.AddActivityDiagram:" & Err.Number
-    Err.Clear
-
-    d.AddActivity "p activity a"
-    s = s & " | d.AddActivity(str):" & Err.Number
-    Err.Clear
-
-    Set act = cat.AddActivity("p activity b")
-    s = s & " | cat.AddActivity(str):" & Err.Number
-    Err.Clear
-
-    d.AddSwimlane "p lane"
-    s = s & " | d.AddSwimlane(str):" & Err.Number
-    Err.Clear
-
-    MsgBox s, 64, "Probe v7"
+    MsgBox s, 64, "Probe v8"
 End Sub
