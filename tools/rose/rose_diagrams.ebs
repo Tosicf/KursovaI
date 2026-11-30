@@ -3,490 +3,611 @@
 '  Файл: tools/rose/rose_diagrams.ebs   (кодировка Windows-1251)
 '  Запуск: Tools -> Scripts -> Run Script... -> выбрать этот файл.
 '
-'  ВАЖНО (совместимость):
-'   1) файл должен быть в ANSI/Windows-1251, иначе русский текст
-'      превращается в "кракозябры";
-'   2) все переменные объявлены БЕЗ типа (As RoseModel и т.п. в разных
-'      сборках Rose не зарегистрированы - ошибка "Variable type expected");
-'   3) каждый вызов объектной модели обёрнут в On Error, поэтому скрипт
-'      доходит до конца и в окне-итоге показывает, что именно не удалось.
+'  Особенности, из-за которых скрипт написан именно так:
+'   1) никаких пользовательских процедур и функций: RoseScript не
+'      принимает нетипизированные параметры (ошибка 28 'Type mismatch
+'      in parameter 1' на строке Function/Sub с параметром), поэтому
+'      весь код собран в одном Sub Main;
+'   2) никаких типизированных объявлений (As RoseModel и т.п.): часть
+'      типов объектной модели в скриптовом движке не зарегистрирована
+'      (ошибка 77 'Variable type expected');
+'   3) файл сохранён в Windows-1251, иначе Rose показывает русский
+'      текст 'кракозябрами';
+'   4) каждый вызов обёрнут обработкой ошибок: скрипт доходит до конца
+'      и в итоговом окне перечисляет, что именно не удалось.
 '  Сначала полезно прогнать tools/rose/rose_probe.ebs.
 '====================================================================
 
-Dim gModel
-Dim gOk
-Dim gBad
-Dim gLog
-
-
 Sub Main
-    Dim app
-    Dim proj
+    Dim app, proj, c, model, d, o, dUc, dState, dAct, dDev
+    Dim rel, tr, lane, s
+    Dim bad
+    Dim aAdmin, aPto, aSup, aFore, aAcc
+    Dim ucLogin, ucSup, ucMat, ucEst, ucFix, ucArch, ucDeliv, ucBuy, ucAct, ucUse, ucPrint, ucStock, ucDev, ucRep, ucUser, ucItems, ucInWork, ucWriteOff, ucCheck
+    Dim sDraft, sReview, sAppr, sWork, sArch
+    Dim a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12
+    Dim b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
 
-    gOk = 0
-    gBad = 0
-    gLog = ""
+    bad = 0
+    s = ""
 
     On Error Resume Next
     Set app = RoseApp
     If Err.Number <> 0 Then
-        Report "Объект RoseApp недоступен: " & Err.Description
+        MsgBox "Объект RoseApp недоступен: " & Err.Description, 16, "СтройКонтроль"
         Exit Sub
     End If
 
     Set proj = app.ActiveProject
     If Err.Number <> 0 Then
-        Report "Нет открытой модели: " & Err.Description
+        MsgBox "Нет открытой модели: File -> New или File -> Open.", 16, "СтройКонтроль"
         Exit Sub
     End If
-    Err.Clear
-
-    Set gModel = FirstModel(proj)
-    If gModel Is Nothing Then
-        Report "Не удалось получить модель." & vbCrLf & gLog
-        Exit Sub
-    End If
-
-    Call UseCaseAll
-    Call UseCaseStore
-    Call StateEstimate
-    Call ActivityAct
-    Call ActivityDeviation
-
-    Report "Готово. Успешных вызовов: " & gOk & ", ошибок: " & gBad & "."
-End Sub
-
-
-'--------------------------------------------------------------------
-'  Служебные процедуры
-'--------------------------------------------------------------------
-Sub Report(text)
-    Dim s
-    s = text
-    If gBad > 0 Then
-        s = s & vbCrLf & vbCrLf & "Первые замечания:" & vbCrLf & Left(gLog, 900)
-    End If
-    MsgBox s, 64, "СтройКонтроль"
-End Sub
-
-Sub Log(text)
-    If Len(gLog) < 3000 Then
-        gLog = gLog & "- " & text & vbCrLf
-    End If
-End Sub
-
-Sub Ok1()
-    gOk = gOk + 1
-    Err.Clear
-End Sub
-
-Sub Fail1(what)
-    gBad = gBad + 1
-    Log what & " -> " & Err.Number & " " & Err.Description
-    Err.Clear
-End Sub
-
-' Модель: пробуем три способа доступа к коллекции
-Function FirstModel(proj)
-    Dim c
-
-    On Error Resume Next
-    Set FirstModel = Nothing
 
     Set c = proj.Models
-    If Err.Number <> 0 Then
-        Log "proj.Models: " & Err.Description
-        Err.Clear
-        Exit Function
+    Set model = c.GetFirst
+    If model Is Nothing Then
+        Set model = c.Item(1)
     End If
-
-    Set FirstModel = c.GetFirst
-    If Err.Number = 0 And Not (FirstModel Is Nothing) Then
-        Err.Clear
-        Exit Function
+    If model Is Nothing Then
+        MsgBox "Не удалось получить модель Rose.", 16, "СтройКонтроль"
+        Exit Sub
     End If
     Err.Clear
 
-    Set FirstModel = c.Item(1)
-    If Err.Number = 0 And Not (FirstModel Is Nothing) Then
-        Err.Clear
-        Exit Function
-    End If
+    ' ================= 1. Элементы модели =================
+    Set aAdmin = model.AddActor("Администратор"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Администратор: " & Err.Description & vbCrLf
+    Err.Clear
+    Set aPto = model.AddActor("Инженер ПТО"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Инженер ПТО: " & Err.Description & vbCrLf
+    Err.Clear
+    Set aSup = model.AddActor("Снабженец"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Снабженец: " & Err.Description & vbCrLf
+    Err.Clear
+    Set aFore = model.AddActor("Прораб"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Прораб: " & Err.Description & vbCrLf
+    Err.Clear
+    Set aAcc = model.AddActor("Бухгалтер"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Бухгалтер: " & Err.Description & vbCrLf
     Err.Clear
 
-    Set FirstModel = c.Item(0)
-    If Err.Number <> 0 Then
-        Log "Models.Item: " & Err.Description
-    End If
+    Set ucLogin = model.AddUseCase("Войти в систему"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Войти в систему: " & Err.Description & vbCrLf
     Err.Clear
-End Function
+    Set ucSup = model.AddUseCase("Вести поставщиков"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Вести поставщиков: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucMat = model.AddUseCase("Вести справочник материалов"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Вести справочник материалов: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucEst = model.AddUseCase("Вести сметы и позиции"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Вести сметы и позиции: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucFix = model.AddUseCase("Утвердить смету и ввести в работу"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Утвердить смету и ввести в работу: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucArch = model.AddUseCase("Архивировать смету"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Архивировать смету: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucDeliv = model.AddUseCase("Оформить поступление материалов"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Оформить поступление материалов: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucBuy = model.AddUseCase("Закупить дефицит"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Закупить дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucAct = model.AddUseCase("Зарегистрировать акт выполненных работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Зарегистрировать акт выполненных работ: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucUse = model.AddUseCase("Смотреть журнал списаний"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Смотреть журнал списаний: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucPrint = model.AddUseCase("Напечатать акт"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Напечатать акт: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucStock = model.AddUseCase("Смотреть остатки и дефицит"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Смотреть остатки и дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucDev = model.AddUseCase("Анализировать отклонения"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Анализировать отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucRep = model.AddUseCase("Формировать отчёты и экспорт"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Формировать отчёты и экспорт: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucUser = model.AddUseCase("Управлять пользователями и ролями"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Управлять пользователями и ролями: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucItems = model.AddUseCase("Проверить полноту позиций"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Проверить полноту позиций: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucInWork = model.AddUseCase("Выбрать смету «В работе»"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Выбрать смету «В работе»: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucWriteOff = model.AddUseCase("Списать материалы по акту"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Списать материалы по акту: " & Err.Description & vbCrLf
+    Err.Clear
+    Set ucCheck = model.AddUseCase("Проверить остаток и дефицит"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Проверить остаток и дефицит: " & Err.Description & vbCrLf
+    Err.Clear
 
-' Элемент модели: what = "uc" | "actor" | "state" | "activity"
-Function NewItem(what, nm)
-    On Error Resume Next
-    Set NewItem = Nothing
+    Set sDraft = model.AddState("Черновик"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState Черновик: " & Err.Description & vbCrLf
+    Err.Clear
+    Set sReview = model.AddState("На проверке"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState На проверке: " & Err.Description & vbCrLf
+    Err.Clear
+    Set sAppr = model.AddState("Утверждена"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState Утверждена: " & Err.Description & vbCrLf
+    Err.Clear
+    Set sWork = model.AddState("В работе"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState В работе: " & Err.Description & vbCrLf
+    Err.Clear
+    Set sArch = model.AddState("Архив"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState Архив: " & Err.Description & vbCrLf
+    Err.Clear
 
-    If what = "uc" Then
-        Set NewItem = gModel.AddUseCase(nm)
-    ElseIf what = "actor" Then
-        Set NewItem = gModel.AddActor(nm)
-    ElseIf what = "state" Then
-        Set NewItem = gModel.AddState(nm)
-    ElseIf what = "activity" Then
-        Set NewItem = gModel.AddActivity(nm)
-    End If
+    Set a1 = model.AddActivity("Открыть акт работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Открыть акт работ: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a2 = model.AddActivity("Выбрать смету «В работе»"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Выбрать смету «В работе»: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a3 = model.AddActivity("Внести объёмы работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Внести объёмы работ: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a4 = model.AddActivity("Добавить материалы по смете"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Добавить материалы по смете: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a5 = model.AddActivity("Проверить остаток и цены"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Проверить остаток и цены: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a6 = model.AddActivity("Предупредить о нехватке"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Предупредить о нехватке: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a7 = model.AddActivity("Рассчитать итоги акта"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Рассчитать итоги акта: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a8 = model.AddActivity("Сохранить акт и списания"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Сохранить акт и списания: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a9 = model.AddActivity("Уменьшить остаток склада"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Уменьшить остаток склада: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a10 = model.AddActivity("Записать движение в журнал"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Записать движение в журнал: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a11 = model.AddActivity("Сформировать печатную форму"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Сформировать печатную форму: " & Err.Description & vbCrLf
+    Err.Clear
+    Set a12 = model.AddActivity("Подписать и передать акт"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Подписать и передать акт: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b1 = model.AddActivity("Выбрать объект и период"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Выбрать объект и период: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b2 = model.AddActivity("Собрать план по сметам"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Собрать план по сметам: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b3 = model.AddActivity("Собрать факт по актам"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Собрать факт по актам: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b4 = model.AddActivity("Рассчитать отклонения"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Рассчитать отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b5 = model.AddActivity("Классифицировать отклонения"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Классифицировать отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b6 = model.AddActivity("Показать отчёт и графики"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Показать отчёт и графики: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b7 = model.AddActivity("Проанализировать критические позиции"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Проанализировать критические позиции: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b8 = model.AddActivity("Сформировать XLSX, CSV или PDF"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Сформировать XLSX, CSV или PDF: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b9 = model.AddActivity("Передать отчёт руководителю"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Передать отчёт руководителю: " & Err.Description & vbCrLf
+    Err.Clear
+    Set b10 = model.AddActivity("Записать действие в журнал"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Записать действие в журнал: " & Err.Description & vbCrLf
+    Err.Clear
 
-    If Err.Number = 0 And Not (NewItem Is Nothing) Then
-        Ok1
+    ' ================= 2. Диаграмма ВИ: все роли =================
+    Set dUc = model.AddUseCaseDiagram("ВИ - все роли"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCaseDiagram ВИ-все роли: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddActor aAdmin: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Администратор: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddActor aPto: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Инженер ПТО: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddActor aSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Снабженец: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddActor aFore: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Прораб: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddActor aAcc: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Бухгалтер: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucLogin: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Войти в систему: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести поставщиков: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucMat: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести справочник материалов: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucEst: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести сметы и позиции: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucFix: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Утвердить смету и ввести в работу: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucArch: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Архивировать смету: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucDeliv: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Оформить поступление материалов: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucBuy: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Закупить дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucAct: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Зарегистрировать акт выполненных работ: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucUse: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть журнал списаний: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucPrint: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Напечатать акт: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucStock: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть остатки и дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucDev: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Анализировать отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucRep: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Формировать отчёты и экспорт: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucUser: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Управлять пользователями и ролями: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucItems: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Проверить полноту позиций: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucInWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Выбрать смету «В работе»: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucWriteOff: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Списать материалы по акту: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddUseCase ucCheck: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Проверить остаток и дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' ассоциации 'актёр - вариант использования'
+    Set rel = model.AddAssociation(aAdmin, ucLogin): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAdmin-ucLogin: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAdmin, ucUser): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAdmin-ucUser: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAdmin, ucMat): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAdmin-ucMat: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAdmin, ucEst): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAdmin-ucEst: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAdmin, ucArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAdmin-ucArch: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucLogin): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucLogin: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucEst): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucEst: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucFix): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucFix: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucAct): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucAct: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucDev): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucDev: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucRep): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucRep: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aPto, ucArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aPto-ucArch: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucLogin): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucLogin: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucDeliv): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucDeliv: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucStock): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucStock: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucLogin): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucLogin: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucAct): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucAct: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucUse): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucUse: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAcc, ucLogin): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAcc-ucLogin: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAcc, ucDev): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAcc-ucDev: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aAcc, ucRep): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAcc-ucRep: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' связи include
+    Set rel = model.AddDependency(ucFix, ucItems): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucFix-ucItems: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddDependency(ucAct, ucInWork): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucAct-ucInWork: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddDependency(ucAct, ucWriteOff): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucAct-ucWriteOff: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddDependency(ucDeliv, ucCheck): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucDeliv-ucCheck: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dUc.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' ================= 3. Диаграмма ВИ: снабженец и прораб =================
+    Set dAct = model.AddUseCaseDiagram("ВИ - снабженец и прораб"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCaseDiagram ВИ-склад: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActor aSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Снабженец: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActor aFore: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Прораб: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести поставщиков: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucDeliv: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Оформить поступление материалов: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucBuy: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Закупить дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucAct: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Зарегистрировать акт выполненных работ: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucUse: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть журнал списаний: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucPrint: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Напечатать акт: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucStock: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть остатки и дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucCheck: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Проверить остаток и дефицит: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucInWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Выбрать смету «В работе»: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddUseCase ucWriteOff: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Списать материалы по акту: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucSup): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucSup: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucDeliv): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucDeliv: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucBuy): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucBuy: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucAct): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucAct: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucUse): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucUse: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucPrint): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucPrint: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucStock): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucStock: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddDependency(ucDeliv, ucCheck): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucDeliv-ucCheck: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddDependency(ucAct, ucInWork): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucAct-ucInWork: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+    Set rel = model.AddDependency(ucAct, ucWriteOff): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddDependency ucAct-ucWriteOff: " & Err.Description & vbCrLf
+    Err.Clear
+    rel.Stereotype = "include": If Err.Number <> 0 Then bad = bad + 1: s = s & "dependency.Stereotype: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' ================= 4. Диаграмма состояний сметы =================
+    Set dState = model.AddStatechartDiagram("Состояния сметы"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStatechartDiagram: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddState sDraft: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState Черновик: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddState sReview: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState На проверке: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddState sAppr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState Утверждена: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddState sWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState В работе: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddState sArch: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState Архив: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sDraft, sReview): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sDraft-sReview: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "передать на проверку": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sReview, sDraft): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sReview-sDraft: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "вернуть на доработку": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sDraft, sAppr): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sDraft-sAppr: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "подтвердить [есть позиции]": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sReview, sAppr): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sReview-sAppr: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "подтвердить [есть позиции]": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sAppr, sWork): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sAppr-sWork: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "в работу": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sWork, sWork): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sWork-sWork: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "акт работ: факт по позициям": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sAppr, sArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sAppr-sArch: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "в архив": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sWork, sArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sWork-sArch: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "в архив": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddStateTransition(sArch, sArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sArch-sArch: " & Err.Description & vbCrLf
+    Err.Clear
+    tr.Name = "просмотр и отчёты": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Description & vbCrLf
+    Err.Clear
+    dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' ================= 5. Деятельность: оформление акта работ =================
+    Set dDev = model.AddActivityDiagram("Деятельность - оформление акта работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivityDiagram акт: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a1: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Открыть акт работ: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a2: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Выбрать смету «В работе»: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a3: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Внести объёмы работ: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a4: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Добавить материалы по смете: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a5: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Проверить остаток и цены: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a6: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Предупредить о нехватке: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a7: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Рассчитать итоги акта: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a8: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Сохранить акт и списания: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a9: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Уменьшить остаток склада: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a10: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Записать движение в журнал: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a11: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Сформировать печатную форму: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddActivity a12: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Подписать и передать акт: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a1, a2): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a1-a2: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a2, a3): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a2-a3: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a3, a4): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a3-a4: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a4, a5): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a4-a5: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a5, a6): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a5-a6: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a5, a7): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a5-a7: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a6, a4): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a6-a4: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a7, a8): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a7-a8: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a8, a9): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a8-a9: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a9, a10): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a9-a10: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a10, a11): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a10-a11: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(a11, a12): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a11-a12: " & Err.Description & vbCrLf
+    Err.Clear
+    dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' ================= 6. Деятельность: анализ отклонений =================
+    Set dAct = model.AddActivityDiagram("Деятельность - анализ отклонений"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivityDiagram отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b1: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Выбрать объект и период: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b2: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Собрать план по сметам: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b3: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Собрать факт по актам: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b4: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Рассчитать отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b5: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Классифицировать отклонения: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b6: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Показать отчёт и графики: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b7: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Проанализировать критические позиции: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b8: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Сформировать XLSX, CSV или PDF: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b9: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Передать отчёт руководителю: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddActivity b10: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Записать действие в журнал: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b1, b2): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b1-b2: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b2, b3): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b2-b3: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b3, b4): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b3-b4: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b4, b5): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b4-b5: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b5, b6): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b5-b6: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b6, b7): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b6-b7: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b7, b8): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b7-b8: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b8, b9): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b8-b9: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+    Set tr = model.AddTransition(b9, b10): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b9-b10: " & Err.Description & vbCrLf
+    Err.Clear
+    dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Description & vbCrLf
+    Err.Clear
+
+    ' ================= итог =================
+    If bad = 0 Then
+        MsgBox "Готово. Вызовов: 265, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
     Else
-        Fail1 "Add (" & what & ": " & nm & ")"
-        Set NewItem = Nothing
+        MsgBox "Вызовов: 265, ошибок: " & bad & "." & vbCrLf & vbCrLf & "Что не удалось:" & vbCrLf & Left(s, 1200), 48, "СтройКонтроль"
     End If
-    Err.Clear
-End Function
-
-' Диаграмма: what = "uc" | "statechart" | "activity"
-Function NewDiagram(what, nm)
-    On Error Resume Next
-    Set NewDiagram = Nothing
-
-    If what = "uc" Then
-        Set NewDiagram = gModel.AddUseCaseDiagram(nm)
-    ElseIf what = "statechart" Then
-        Set NewDiagram = gModel.AddStatechartDiagram(nm)
-    ElseIf what = "activity" Then
-        Set NewDiagram = gModel.AddActivityDiagram(nm)
-    End If
-
-    If Err.Number = 0 And Not (NewDiagram Is Nothing) Then
-        Ok1
-    Else
-        Fail1 "AddDiagram (" & what & ": " & nm & ")"
-        Set NewDiagram = Nothing
-    End If
-    Err.Clear
-End Function
-
-' Размещение элемента на диаграмме
-Sub PutActor(d, obj)
-    If d Is Nothing Or obj Is Nothing Then Exit Sub
-    On Error Resume Next
-    d.AddActor obj
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddActor"
-End Sub
-
-Sub PutUseCase(d, obj)
-    If d Is Nothing Or obj Is Nothing Then Exit Sub
-    On Error Resume Next
-    d.AddUseCase obj
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddUseCase"
-End Sub
-
-Sub PutState(d, obj)
-    If d Is Nothing Or obj Is Nothing Then Exit Sub
-    On Error Resume Next
-    d.AddState obj
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddState"
-End Sub
-
-' Ассоциация "актёр - вариант использования"
-Sub AddAssoc(d, act, uc)
-    Dim rel
-    If d Is Nothing Or act Is Nothing Or uc Is Nothing Then Exit Sub
-    On Error Resume Next
-    Set rel = gModel.AddAssociation(act, uc)
-    If Err.Number <> 0 Then
-        Fail1 "AddAssociation"
-        Exit Sub
-    End If
-    Ok1
-    d.AddAssociation rel
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddAssociation"
-End Sub
-
-' Зависимость со стереотипом include
-Sub AddInclude(d, baseUc, incUc)
-    Dim dep
-    If d Is Nothing Or baseUc Is Nothing Or incUc Is Nothing Then Exit Sub
-    On Error Resume Next
-    Set dep = gModel.AddDependency(baseUc, incUc)
-    If Err.Number <> 0 Then
-        Fail1 "AddDependency"
-        Exit Sub
-    End If
-    Ok1
-    dep.Stereotype = "include"
-    If Err.Number = 0 Then Ok1 Else Fail1 "dependency.Stereotype"
-    d.AddDependency dep
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddDependency"
-End Sub
-
-' Переход диаграммы состояний
-Sub AddStateTrans(d, s1, s2, nm)
-    Dim tr
-    If d Is Nothing Or s1 Is Nothing Or s2 Is Nothing Then Exit Sub
-    On Error Resume Next
-    Set tr = gModel.AddStateTransition(s1, s2)
-    If Err.Number <> 0 Then
-        Fail1 "AddStateTransition"
-        Exit Sub
-    End If
-    Ok1
-    tr.Name = nm
-    If Err.Number = 0 Then Ok1 Else Fail1 "transition.Name"
-    d.AddStateTransition tr
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddStateTransition"
-End Sub
-
-' Переход диаграммы деятельности
-Sub AddFlow(d, a1, a2)
-    Dim tr
-    If d Is Nothing Or a1 Is Nothing Or a2 Is Nothing Then Exit Sub
-    On Error Resume Next
-    Set tr = gModel.AddTransition(a1, a2)
-    If Err.Number <> 0 Then
-        Fail1 "AddTransition"
-        Exit Sub
-    End If
-    Ok1
-    d.AddTransition tr
-    If Err.Number = 0 Then Ok1 Else Fail1 "diagram.AddTransition"
-End Sub
-
-
-'--------------------------------------------------------------------
-'  1. Варианты использования - все роли
-'--------------------------------------------------------------------
-Sub UseCaseAll
-    Dim d
-    Dim aAdmin, aPto, aSup, aFore, aAcc
-    Dim ucLogin, ucEst, ucFix, ucDeliv, ucAct
-    Dim ucUse, ucDev, ucRep, ucArch, ucMat, ucStock, ucUser
-    Dim ucItems, ucInWork, ucWriteOff, ucCheck
-
-    Set aAdmin = NewItem("actor", "Администратор")
-    Set aPto = NewItem("actor", "Инженер ПТО")
-    Set aSup = NewItem("actor", "Снабженец")
-    Set aFore = NewItem("actor", "Прораб")
-    Set aAcc = NewItem("actor", "Бухгалтер")
-
-    Set ucLogin = NewItem("uc", "Войти в систему")
-    Set ucEst = NewItem("uc", "Вести сметы и позиции")
-    Set ucFix = NewItem("uc", "Утвердить смету и ввести в работу")
-    Set ucDeliv = NewItem("uc", "Оформить поступление материалов")
-    Set ucAct = NewItem("uc", "Зарегистрировать акт выполненных работ")
-    Set ucUse = NewItem("uc", "Смотреть журнал списаний")
-    Set ucDev = NewItem("uc", "Анализировать отклонения")
-    Set ucRep = NewItem("uc", "Формировать отчёты и экспорт")
-    Set ucArch = NewItem("uc", "Архивировать смету")
-    Set ucMat = NewItem("uc", "Вести справочник материалов")
-    Set ucStock = NewItem("uc", "Смотреть остатки и дефицит")
-    Set ucUser = NewItem("uc", "Управлять пользователями и ролями")
-    Set ucItems = NewItem("uc", "Проверить полноту позиций")
-    Set ucInWork = NewItem("uc", "Выбрать смету «В работе»")
-    Set ucWriteOff = NewItem("uc", "Списать материалы по акту")
-    Set ucCheck = NewItem("uc", "Проверить остаток и дефицит")
-
-    Set d = NewDiagram("uc", "ВИ - все роли")
-    Call PutActor(d, aAdmin)
-    Call PutActor(d, aPto)
-    Call PutActor(d, aSup)
-    Call PutActor(d, aFore)
-    Call PutActor(d, aAcc)
-    Call PutUseCase(d, ucLogin)
-    Call PutUseCase(d, ucEst)
-    Call PutUseCase(d, ucFix)
-    Call PutUseCase(d, ucDeliv)
-    Call PutUseCase(d, ucAct)
-    Call PutUseCase(d, ucUse)
-    Call PutUseCase(d, ucDev)
-    Call PutUseCase(d, ucRep)
-    Call PutUseCase(d, ucArch)
-    Call PutUseCase(d, ucMat)
-    Call PutUseCase(d, ucStock)
-    Call PutUseCase(d, ucUser)
-    Call PutUseCase(d, ucItems)
-    Call PutUseCase(d, ucInWork)
-    Call PutUseCase(d, ucWriteOff)
-    Call PutUseCase(d, ucCheck)
-
-    Call AddAssoc(d, aAdmin, ucLogin)
-    Call AddAssoc(d, aAdmin, ucUser)
-    Call AddAssoc(d, aAdmin, ucMat)
-    Call AddAssoc(d, aAdmin, ucEst)
-    Call AddAssoc(d, aAdmin, ucArch)
-    Call AddAssoc(d, aPto, ucLogin)
-    Call AddAssoc(d, aPto, ucEst)
-    Call AddAssoc(d, aPto, ucFix)
-    Call AddAssoc(d, aPto, ucAct)
-    Call AddAssoc(d, aPto, ucDev)
-    Call AddAssoc(d, aPto, ucRep)
-    Call AddAssoc(d, aPto, ucArch)
-    Call AddAssoc(d, aSup, ucLogin)
-    Call AddAssoc(d, aSup, ucDeliv)
-    Call AddAssoc(d, aSup, ucStock)
-    Call AddAssoc(d, aFore, ucLogin)
-    Call AddAssoc(d, aFore, ucAct)
-    Call AddAssoc(d, aFore, ucUse)
-    Call AddAssoc(d, aAcc, ucLogin)
-    Call AddAssoc(d, aAcc, ucDev)
-    Call AddAssoc(d, aAcc, ucRep)
-
-    Call AddInclude(d, ucFix, ucItems)
-    Call AddInclude(d, ucAct, ucInWork)
-    Call AddInclude(d, ucAct, ucWriteOff)
-    Call AddInclude(d, ucDeliv, ucCheck)
-End Sub
-
-
-'--------------------------------------------------------------------
-'  2. Варианты использования - снабженец и прораб
-'--------------------------------------------------------------------
-Sub UseCaseStore
-    Dim d
-    Dim aSup, aFore
-    Dim uc1, uc2, uc3, uc4, uc5, uc6, uc7
-    Dim ucCheck, ucInWork, ucWriteOff
-
-    Set aSup = NewItem("actor", "Снабженец")
-    Set aFore = NewItem("actor", "Прораб")
-
-    Set uc1 = NewItem("uc", "Вести поставщиков")
-    Set uc2 = NewItem("uc", "Оформить поступление")
-    Set uc3 = NewItem("uc", "Закупить дефицит")
-    Set uc4 = NewItem("uc", "Зарегистрировать акт работ")
-    Set uc5 = NewItem("uc", "Смотреть акты и списания")
-    Set uc6 = NewItem("uc", "Напечатать акт")
-    Set uc7 = NewItem("uc", "Смотреть остатки на объекте")
-    Set ucCheck = NewItem("uc", "Проверить остаток и дефицит")
-    Set ucInWork = NewItem("uc", "Выбрать смету «В работе»")
-    Set ucWriteOff = NewItem("uc", "Списать материалы по акту")
-
-    Set d = NewDiagram("uc", "ВИ - снабженец и прораб")
-    Call PutActor(d, aSup)
-    Call PutActor(d, aFore)
-    Call PutUseCase(d, uc1)
-    Call PutUseCase(d, uc2)
-    Call PutUseCase(d, uc3)
-    Call PutUseCase(d, uc4)
-    Call PutUseCase(d, uc5)
-    Call PutUseCase(d, uc6)
-    Call PutUseCase(d, uc7)
-    Call PutUseCase(d, ucCheck)
-    Call PutUseCase(d, ucInWork)
-    Call PutUseCase(d, ucWriteOff)
-
-    Call AddAssoc(d, aSup, uc1)
-    Call AddAssoc(d, aSup, uc2)
-    Call AddAssoc(d, aSup, uc3)
-    Call AddAssoc(d, aFore, uc4)
-    Call AddAssoc(d, aFore, uc5)
-    Call AddAssoc(d, aFore, uc6)
-    Call AddAssoc(d, aFore, uc7)
-
-    Call AddInclude(d, uc2, ucCheck)
-    Call AddInclude(d, uc4, ucInWork)
-    Call AddInclude(d, uc4, ucWriteOff)
-End Sub
-
-
-'--------------------------------------------------------------------
-'  3. Состояния сметы
-'--------------------------------------------------------------------
-Sub StateEstimate
-    Dim d
-    Dim sDraft, sReview, sAppr, sWork, sArch
-
-    Set sDraft = NewItem("state", "Черновик")
-    Set sReview = NewItem("state", "На проверке")
-    Set sAppr = NewItem("state", "Утверждена")
-    Set sWork = NewItem("state", "В работе")
-    Set sArch = NewItem("state", "Архив")
-
-    Set d = NewDiagram("statechart", "Состояния сметы")
-    Call PutState(d, sDraft)
-    Call PutState(d, sReview)
-    Call PutState(d, sAppr)
-    Call PutState(d, sWork)
-    Call PutState(d, sArch)
-
-    Call AddStateTrans(d, sDraft, sReview, "передать на проверку")
-    Call AddStateTrans(d, sReview, sDraft, "вернуть на доработку")
-    Call AddStateTrans(d, sDraft, sAppr, "подтвердить [есть позиции]")
-    Call AddStateTrans(d, sReview, sAppr, "подтвердить [есть позиции]")
-    Call AddStateTrans(d, sAppr, sWork, "в работу")
-    Call AddStateTrans(d, sWork, sWork, "акт работ: факт по позициям")
-    Call AddStateTrans(d, sAppr, sArch, "в архив")
-    Call AddStateTrans(d, sWork, sArch, "в архив")
-    Call AddStateTrans(d, sArch, sArch, "просмотр и отчёты")
-End Sub
-
-
-'--------------------------------------------------------------------
-'  4. Деятельность - оформление акта выполненных работ
-'--------------------------------------------------------------------
-Sub ActivityAct
-    Dim d
-    Dim laneFore, laneSys, laneStock
-    Dim a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12
-
-    Set d = NewDiagram("activity", "Деятельность - оформление акта работ")
-
-    Set a1 = NewItem("activity", "Открыть акт работ")
-    Set a2 = NewItem("activity", "Выбрать смету «В работе»")
-    Set a3 = NewItem("activity", "Внести объёмы работ")
-    Set a4 = NewItem("activity", "Добавить материалы по смете")
-    Set a5 = NewItem("activity", "Проверить остаток и цены")
-    Set a6 = NewItem("activity", "Предупредить о нехватке")
-    Set a7 = NewItem("activity", "Рассчитать итоги акта")
-    Set a8 = NewItem("activity", "Сохранить акт и списания")
-    Set a9 = NewItem("activity", "Уменьшить остаток склада")
-    Set a10 = NewItem("activity", "Записать движение в журнал")
-    Set a11 = NewItem("activity", "Сформировать печатную форму")
-    Set a12 = NewItem("activity", "Подписать и передать акт")
-
-    Call AddFlow(d, a1, a2)
-    Call AddFlow(d, a2, a3)
-    Call AddFlow(d, a3, a4)
-    Call AddFlow(d, a4, a5)
-    Call AddFlow(d, a5, a6)
-    Call AddFlow(d, a5, a7)
-    Call AddFlow(d, a6, a4)
-    Call AddFlow(d, a7, a8)
-    Call AddFlow(d, a8, a9)
-    Call AddFlow(d, a9, a10)
-    Call AddFlow(d, a10, a11)
-    Call AddFlow(d, a11, a12)
-End Sub
-
-
-'--------------------------------------------------------------------
-'  5. Деятельность - анализ отклонений по объекту
-'--------------------------------------------------------------------
-Sub ActivityDeviation
-    Dim d
-    Dim b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
-
-    Set d = NewDiagram("activity", "Деятельность - анализ отклонений")
-
-    Set b1 = NewItem("activity", "Выбрать объект и период")
-    Set b2 = NewItem("activity", "Собрать план по сметам")
-    Set b3 = NewItem("activity", "Собрать факт по актам")
-    Set b4 = NewItem("activity", "Рассчитать отклонения")
-    Set b5 = NewItem("activity", "Классифицировать отклонения")
-    Set b6 = NewItem("activity", "Показать отчёт и графики")
-    Set b7 = NewItem("activity", "Проанализировать критические позиции")
-    Set b8 = NewItem("activity", "Сформировать XLSX, CSV или PDF")
-    Set b9 = NewItem("activity", "Передать отчёт руководителю")
-    Set b10 = NewItem("activity", "Записать действие в журнал")
-
-    Call AddFlow(d, b1, b2)
-    Call AddFlow(d, b2, b3)
-    Call AddFlow(d, b3, b4)
-    Call AddFlow(d, b4, b5)
-    Call AddFlow(d, b5, b6)
-    Call AddFlow(d, b6, b7)
-    Call AddFlow(d, b7, b8)
-    Call AddFlow(d, b8, b9)
-    Call AddFlow(d, b9, b10)
 End Sub
