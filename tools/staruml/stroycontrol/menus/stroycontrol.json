@@ -1,0 +1,14 @@
+{
+  "menu": [
+    {
+      "id": "tools",
+      "submenu": [
+        {
+          "label": "StroyControl: построить диаграммы",
+          "id": "tools.stroycontrol-build",
+          "command": "stroycontrol:build"
+        }
+      ]
+    }
+  ]
+}
