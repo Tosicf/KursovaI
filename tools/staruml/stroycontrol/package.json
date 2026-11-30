@@ -1,0 +1,7 @@
+{
+  "name": "stroycontrol",
+  "title": "StroyControl diagrams",
+  "version": "1.0.0",
+  "description": "Строит пять UML-диаграмм проекта СтройКонтроль",
+  "main": "main.js"
+}

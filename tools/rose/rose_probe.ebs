@@ -1,60 +1,64 @@
-'====================================================================
-'  Проба RoseScript: что умеет объектная модель вашей Rose
-'  Файл: tools/rose/rose_probe.ebs   (кодировка Windows-1251)
-'  Порядок: сначала File -> New (или File -> Open) - модель открыта,
-'  затем Tools -> Scripts -> Run Script... -> выбрать этот файл.
-'  Отчёт выводится ОДНОЙ строкой с разделителем ' | ': в RoseScript нет
-'  константы vbCrLf, поэтому переводы строк не используются.
-'  Запускать на черновой модели: проба создаёт элементы 'проба ...'.
-'====================================================================
+' ---------------------------------------------------------------
+'  RoseScript probe v8: which members of the model object work.
+'  v7 showed GetAllCategories -> 442, so we check property reads and
+'  alternative collection getters. ASCII only.
+'  Report is one line separated by ' | ' (no vbCrLf in RoseScript).
+' ---------------------------------------------------------------
 
 Sub Main
-    Dim model, o, d, lane, s
+    Dim m, c, s, n
 
-    s = "проба (версия 3)"
+    s = "v8"
     On Error Resume Next
 
-    ' В RoseScript модель берётся из RoseApp.CurrentModel:
-    ' свойства ActiveProject в скриптовом движке нет (ошибка 443).
-    Set model = RoseApp.CurrentModel
-    s = s & " | RoseApp.CurrentModel: " & Err.Number & " " & Err.Description
-    If Err.Number <> 0 Then
-        Err.Clear
-        Set model = RoseApp.ActiveProject.Models.GetFirst
-        s = s & " | запасной путь ActiveProject.Models.GetFirst: " & Err.Number & " " & Err.Description
-        Err.Clear
-    End If
-
-    Set o = model.AddUseCase("проба ВИ")
-    s = s & " | AddUseCase: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set o = model.AddActor("проба актёр")
-    s = s & " | AddActor: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set d = model.AddUseCaseDiagram("проба ВИ-диаграмма")
-    s = s & " | AddUseCaseDiagram: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set o = model.AddState("проба состояние")
-    s = s & " | AddState: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set d = model.AddStatechartDiagram("проба состояний")
-    s = s & " | AddStatechartDiagram: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set o = model.AddActivity("проба действие")
-    s = s & " | AddActivity: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set d = model.AddActivityDiagram("проба деятельности")
-    s = s & " | AddActivityDiagram: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set lane = d.AddSwimlane("проба дорожка")
-    s = s & " | diagram.AddSwimlane: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d.AddUseCase o
-    s = s & " | diagram.AddUseCase: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d.AddActivity o
-    s = s & " | diagram.AddActivity: " & Err.Number & " " & Err.Description
+    Set m = RoseApp.CurrentModel
+    s = s & " | model:" & Err.Number
     Err.Clear
 
-    MsgBox s, 64, "Проба RoseScript"
+    s = s & " | m.Name=" & m.Name
+    Err.Clear
+    s = s & " | ver=" & RoseApp.Version
+    Err.Clear
+
+    Set c = m.GetAllCategories()
+    s = s & " | GetAllCategories(): " & Err.Number
+    Err.Clear
+
+    n = c.Count
+    s = s & " | count=" & n
+    Err.Clear
+
+    n = m.GetAllCategories.Count
+    s = s & " | chained count:" & Err.Number & "=" & n
+    Err.Clear
+
+    Set c = m.GetAllUseCases()
+    s = s & " | GetAllUseCases(): " & Err.Number
+    Err.Clear
+
+    Set c = m.GetAllClasses()
+    s = s & " | GetAllClasses(): " & Err.Number
+    Err.Clear
+
+    Set c = m.GetAllDiagrams()
+    s = s & " | GetAllDiagrams(): " & Err.Number
+    Err.Clear
+
+    Set c = m.GetAllPackages()
+    s = s & " | GetAllPackages(): " & Err.Number
+    Err.Clear
+
+    Set c = m.RootCategory
+    s = s & " | RootCategory: " & Err.Number
+    Err.Clear
+
+    Set c = m.GetSelectedItems()
+    s = s & " | GetSelectedItems: " & Err.Number
+    Err.Clear
+
+    RoseApp.WriteErrorLog "probe v8 log test"
+    s = s & " | WriteErrorLog: " & Err.Number
+    Err.Clear
+
+    MsgBox s, 64, "Probe v8"
 End Sub

@@ -15,8 +15,8 @@
 '   5) каждый вызов обёрнут обработкой ошибок, в конце выводится число
 '      вызовов и перечень неудавшихся.
 '  Сначала полезно прогнать tools/rose/rose_probe.ebs.
-'  Версия 3: модель берётся из RoseApp.CurrentModel (св-ва ActiveProject
-'  в скриптовом движке нет, оно даёт ошибку 443).
+'  Версия 4: модель берётся из RoseApp.CurrentModel; свойства ActiveProject
+'  в RoseScript нет (ошибка 57 'is not a property of the object').
 '====================================================================
 
 Sub Main
@@ -34,18 +34,13 @@ Sub Main
     s = ""
     On Error Resume Next
 
-    ' В RoseScript модель возвращает RoseApp.CurrentModel (свойства
-    ' ActiveProject в скриптовом движке нет - отсюда ошибка 443).
+    ' Модель в RoseScript возвращает RoseApp.CurrentModel. Свойства
+    ' ActiveProject нет: имена проверяются по библиотеке типов, и скрипт
+    ' останавливается с ошибкой 57 'ActiveProject is not a property'.
     Set model = RoseApp.CurrentModel
     If Err.Number = 0 Then okModel = 1
     If Err.Number <> 0 Then s = s & "CurrentModel: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    If okModel = 0 Then
-        Set model = RoseApp.ActiveProject.Models.GetFirst
-        If Err.Number = 0 Then okModel = 1
-        If Err.Number <> 0 Then s = s & "ActiveProject.Models.GetFirst: " & Err.Number & " " & Err.Description & " | "
-        Err.Clear
-    End If
     If okModel = 0 Then
         MsgBox "Модель Rose не получена: " & s & "Откройте File -> New (или File -> Open) и запустите скрипт снова.", 16, "СтройКонтроль"
         Exit Sub
@@ -262,7 +257,15 @@ Sub Main
     Err.Clear
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
+    Set rel = model.AddAssociation(aSup, ucSup): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucSup: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
     Set rel = model.AddAssociation(aSup, ucDeliv): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucDeliv: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    Set rel = model.AddAssociation(aSup, ucBuy): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucBuy: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -279,6 +282,10 @@ Sub Main
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set rel = model.AddAssociation(aFore, ucUse): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucUse: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    Set rel = model.AddAssociation(aFore, ucPrint): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aFore-ucPrint: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dUc.AddAssociation rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddAssociation: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -600,8 +607,8 @@ Sub Main
 
     ' ================= итог =================
     If bad = 0 Then
-        MsgBox "Готово (версия 3). Вызовов: 265, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
+        MsgBox "Готово (версия 4). Вызовов: 271, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
     Else
-        MsgBox "Вызовов: 265, ошибок: " & bad & ". Что не удалось: " & Left(s, 1500), 48, "СтройКонтроль"
+        MsgBox "Вызовов: 271, ошибок: " & bad & ". Что не удалось: " & Left(s, 1500), 48, "СтройКонтроль"
     End If
 End Sub
