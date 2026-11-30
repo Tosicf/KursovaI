@@ -1,57 +1,59 @@
 '====================================================================
 '  Проба RoseScript: что умеет объектная модель вашей Rose
 '  Файл: tools/rose/rose_probe.ebs   (кодировка Windows-1251)
-'  Запуск: Tools -> Scripts -> Run Script... -> выбрать этот файл.
-'  Запускать на ЧЕРНОВОЙ модели (File -> New): проба создаёт в модели
-'  несколько служебных элементов 'проба ...'.
-'  В конце появится окно: OK или текст ошибки по каждому вызову.
+'  Порядок: сначала File -> New (или File -> Open) - модель открыта,
+'  затем Tools -> Scripts -> Run Script... -> выбрать этот файл.
+'  Отчёт выводится ОДНОЙ строкой с разделителем ' | ': в RoseScript нет
+'  константы vbCrLf, поэтому переводы строк не используются.
+'  Запускать на черновой модели: проба создаёт элементы 'проба ...'.
 '====================================================================
 
 Sub Main
-    Dim app, proj, c, model, o, d, lane, s
+    Dim model, o, d, lane, s
 
-    s = ""
-
+    s = "проба (версия 3)"
     On Error Resume Next
-    Set app = RoseApp: If Err.Number <> 0 Then s = s & "RoseApp: " & Err.Description & vbCrLf
-    Err.Clear
-    Set proj = app.ActiveProject: If Err.Number <> 0 Then s = s & "ActiveProject: " & Err.Description & vbCrLf
-    Err.Clear
-    Set c = proj.Models: If Err.Number <> 0 Then s = s & "project.Models: " & Err.Description & vbCrLf
-    Err.Clear
-    Set model = c.GetFirst: If Err.Number <> 0 Then s = s & "Models.GetFirst: " & Err.Description & vbCrLf
-    Err.Clear
-    If model Is Nothing Then
-        Set model = c.Item(1)
+
+    ' В RoseScript модель берётся из RoseApp.CurrentModel:
+    ' свойства ActiveProject в скриптовом движке нет (ошибка 443).
+    Set model = RoseApp.CurrentModel
+    s = s & " | RoseApp.CurrentModel: " & Err.Number & " " & Err.Description
+    If Err.Number <> 0 Then
+        Err.Clear
+        Set model = RoseApp.ActiveProject.Models.GetFirst
+        s = s & " | запасной путь ActiveProject.Models.GetFirst: " & Err.Number & " " & Err.Description
+        Err.Clear
     End If
 
     Set o = model.AddUseCase("проба ВИ")
-    If Err.Number = 0 Then s = s & "AddUseCase: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddUseCase: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddUseCase: " & Err.Number & " " & Err.Description
     Err.Clear
     Set o = model.AddActor("проба актёр")
-    If Err.Number = 0 Then s = s & "AddActor: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddActor: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddActor: " & Err.Number & " " & Err.Description
     Err.Clear
     Set d = model.AddUseCaseDiagram("проба ВИ-диаграмма")
-    If Err.Number = 0 Then s = s & "AddUseCaseDiagram: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddUseCaseDiagram: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddUseCaseDiagram: " & Err.Number & " " & Err.Description
     Err.Clear
     Set o = model.AddState("проба состояние")
-    If Err.Number = 0 Then s = s & "AddState: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddState: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddState: " & Err.Number & " " & Err.Description
     Err.Clear
     Set d = model.AddStatechartDiagram("проба состояний")
-    If Err.Number = 0 Then s = s & "AddStatechartDiagram: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddStatechartDiagram: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddStatechartDiagram: " & Err.Number & " " & Err.Description
     Err.Clear
     Set o = model.AddActivity("проба действие")
-    If Err.Number = 0 Then s = s & "AddActivity: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddActivity: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddActivity: " & Err.Number & " " & Err.Description
     Err.Clear
     Set d = model.AddActivityDiagram("проба деятельности")
-    If Err.Number = 0 Then s = s & "AddActivityDiagram: OK" & vbCrLf
-    If Err.Number <> 0 Then s = s & "AddActivityDiagram: " & Err.Number & " - " & Err.Description & vbCrLf
+    s = s & " | AddActivityDiagram: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set lane = d.AddSwimlane("проба дорожка")
+    s = s & " | diagram.AddSwimlane: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d.AddUseCase o
+    s = s & " | diagram.AddUseCase: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d.AddActivity o
+    s = s & " | diagram.AddActivity: " & Err.Number & " " & Err.Description
     Err.Clear
 
     MsgBox s, 64, "Проба RoseScript"
