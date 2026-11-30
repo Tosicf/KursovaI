@@ -1,90 +1,94 @@
 ' ---------------------------------------------------------------
-'  RoseScript probe: what the Rose object model supports here.
-'  File: tools/rose/rose_probe.ebs  (ASCII only, Windows-1251 safe)
-'  Run: open a model (File -> New / File -> Open), then
-'       Tools -> Scripts -> Run Script... -> this file.
-'  The report is ONE line separated by ' | ' (no vbCrLf in RoseScript).
-'  Version 5. Creates test elements 'probe ...' in the model.
-'  Zero error number = the call works. RoseScript checks property names
-'  against the type library, so a wrong name stops the script with
-'  'Error 57 ... is not a property of the object' on that line.
+'  RoseScript probe v6: category-based API of the Rational Rose REI.
+'  Model-level Add* methods do not exist (error 443): elements are
+'  added through Category (package) objects. ASCII only.
+'  Run in an open model: Tools -> Scripts -> Run Script...
+'  Report is one line separated by ' | '.
 ' ---------------------------------------------------------------
 
 Sub Main
-    Dim model, uc, act, d, d2, d3, st, tr, lane, s
+    Dim model, cats, cat, cl, uc, d, rel, s, n
 
-    s = "probe v5"
+    s = "v6"
     On Error Resume Next
 
     Set model = RoseApp.CurrentModel
-    s = s & " | CurrentModel: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set uc = model.AddUseCase("probe uc")
-    s = s & " | AddUseCase: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set act = model.AddActor("probe actor")
-    s = s & " | AddActor: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set d = model.AddUseCaseDiagram("probe uc diagram")
-    s = s & " | AddUseCaseDiagram: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d.AddActor act
-    s = s & " | diagram.AddActor: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d.AddUseCase uc
-    s = s & " | diagram.AddUseCase: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set tr = model.AddAssociation(act, uc)
-    s = s & " | AddAssociation: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d.AddAssociation tr
-    s = s & " | diagram.AddAssociation: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set tr = model.AddDependency(uc, act)
-    s = s & " | AddDependency: " & Err.Number & " " & Err.Description
-    Err.Clear
-    tr.Stereotype = "include"
-    s = s & " | dependency.Stereotype: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d.AddDependency tr
-    s = s & " | diagram.AddDependency: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set st = model.AddState("probe state")
-    s = s & " | AddState: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set d2 = model.AddStatechartDiagram("probe state diagram")
-    s = s & " | AddStatechartDiagram: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d2.AddState st
-    s = s & " | diagram.AddState: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set tr = model.AddStateTransition(st, st)
-    s = s & " | AddStateTransition: " & Err.Number & " " & Err.Description
-    Err.Clear
-    tr.Name = "probe transition"
-    s = s & " | transition.Name: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d2.AddStateTransition tr
-    s = s & " | diagram.AddStateTransition: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set act = model.AddActivity("probe activity")
-    s = s & " | AddActivity: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set d3 = model.AddActivityDiagram("probe activity diagram")
-    s = s & " | AddActivityDiagram: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d3.AddActivity act
-    s = s & " | diagram.AddActivity: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set lane = d3.AddSwimlane("probe lane")
-    s = s & " | diagram.AddSwimlane: " & Err.Number & " " & Err.Description
-    Err.Clear
-    Set tr = model.AddTransition(act, act)
-    s = s & " | AddTransition: " & Err.Number & " " & Err.Description
-    Err.Clear
-    d3.AddTransition tr
-    s = s & " | diagram.AddTransition: " & Err.Number & " " & Err.Description
+    s = s & " | model:" & Err.Number
     Err.Clear
 
-    MsgBox s, 64, "Probe RoseScript v5"
+    Set cats = model.GetAllCategories
+    s = s & " | GetAllCategories:" & Err.Number
+    Err.Clear
+
+    n = cats.Count
+    s = s & " | cats=" & n
+    Err.Clear
+
+    Set cat = cats.GetAt(1)
+    s = s & " | GetAt(1):" & Err.Number
+    Err.Clear
+    s = s & " | cat1=" & cat.Name
+    Err.Clear
+
+    Set uc = cat.AddUseCase("p uc")
+    s = s & " | cat.AddUseCase:" & Err.Number
+    Err.Clear
+
+    Set cl = cat.AddClass("p actor")
+    s = s & " | cat.AddClass:" & Err.Number
+    Err.Clear
+
+    cl.Stereotype = "Actor"
+    s = s & " | Stereotype:" & Err.Number
+    Err.Clear
+
+    Set d = cat.AddUseCaseDiagram("p ucd")
+    s = s & " | cat.AddUseCaseDiagram:" & Err.Number
+    Err.Clear
+
+    d.AddUseCase uc
+    s = s & " | d.AddUseCase:" & Err.Number
+    Err.Clear
+
+    d.AddClass cl
+    s = s & " | d.AddClass:" & Err.Number
+    Err.Clear
+
+    Set rel = cat.AddAssociation(cl, uc)
+    s = s & " | cat.AddAssociation:" & Err.Number
+    Err.Clear
+
+    Set rel = model.AddAssociation(cl, uc)
+    s = s & " | model.AddAssociation:" & Err.Number
+    Err.Clear
+
+    d.AddAssociation rel
+    s = s & " | d.AddAssociation:" & Err.Number
+    Err.Clear
+
+    Set d = cat.AddClassDiagram("p cd")
+    s = s & " | cat.AddClassDiagram:" & Err.Number
+    Err.Clear
+
+    Set d = cat.AddStatechartDiagram("p sd")
+    s = s & " | cat.AddStatechartDiagram:" & Err.Number
+    Err.Clear
+
+    d.AddState("p state")
+    s = s & " | d.AddState(str):" & Err.Number
+    Err.Clear
+
+    Set d = cat.AddActivityDiagram("p ad")
+    s = s & " | cat.AddActivityDiagram:" & Err.Number
+    Err.Clear
+
+    d.AddActivity("p activity")
+    s = s & " | d.AddActivity(str):" & Err.Number
+    Err.Clear
+
+    d.AddSwimlane("p lane")
+    s = s & " | d.AddSwimlane(str):" & Err.Number
+    Err.Clear
+
+    MsgBox s, 64, "Probe v6"
 End Sub
