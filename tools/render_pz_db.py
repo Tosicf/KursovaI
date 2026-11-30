@@ -725,3 +725,577 @@ if __name__ == '__main__':
         _trim(os.path.join(OUT, name))
         img = Image.open(os.path.join(OUT, name))
         print('  ', name, img.size, '→ ширина %.1f см при 16 см' % (16 * img.width / img.width))
+
+
+# =====================================================================
+#  Полная физическая модель: все таблицы и все внешние ключи
+# =====================================================================
+import heapq  # noqa: E402
+
+STEP = 8            # шаг сетки трассировки, ед.
+CARD_W = 240
+ROW_H = 24
+HEAD_H = 38
+
+
+def pcard(c, x, y, title, rows, w=CARD_W, lh=ROW_H, size=9.6, head=HEAD_H):
+    """Компактная карточка физической модели: ключ, поле, тип, признак NULL."""
+    h = head + len(rows) * lh + 8
+    c.d.rectangle([x * c.s, y * c.s, (x + w) * c.s, (y + h) * c.s],
+                  fill='white', outline=INK, width=max(1, int(round(1.3 * c.s))))
+    c.d.rectangle([x * c.s, y * c.s, (x + w) * c.s, (y + head) * c.s],
+                  fill='#e8e8e8', outline=INK, width=max(1, int(round(1.3 * c.s))))
+    c.text(x + w / 2, y + head / 2 + 1, title, size=11, bold=True)
+    for i, (key, name, typ, null) in enumerate(rows):
+        ry = row_y((x, y, w, h), i, lh, head)
+        if i:
+            c.d.line([x * c.s, (ry - lh / 2) * c.s, (x + w) * c.s, (ry - lh / 2) * c.s],
+                     fill='#e2e2e2', width=max(1, int(round(0.7 * c.s))))
+        if key:
+            c.text(x + 7, ry, key, size=7.2, bold=True, anchor='lm', fill='#8a6d00')
+        t = typ + ('' if null is False else '  ∅')
+        c.text(x + w - 7, ry, t, size=8.2, anchor='rm', fill='#3a3a3a')
+        c.text(x + 30, ry, name, size=size, anchor='lm')
+        if key == 'PK':
+            tw = c.tw(name, size)
+            c.d.line([(x + 30) * c.s, (ry + 6) * c.s, (x + 30 + tw) * c.s, (ry + 6) * c.s],
+                     fill=INK, width=max(1, int(round(0.9 * c.s))))
+    c.nodes.append(('table', x, y, w, h))
+    return (x, y, w, h)
+
+
+def row_y(card, i, lh=ROW_H, head=HEAD_H):
+    return card[1] + head + 6 + i * lh + lh / 2
+
+
+class Router:
+    """Трассировка связей по сетке: A* с штрафом за поворот.
+
+    Пройденные линии считаются занятыми, поэтому пути не пересекаются
+    ни между собой, ни с карточками таблиц.
+    """
+
+    def __init__(self, w, h, step=STEP):
+        self.step = step
+        self.w, self.h = w, h
+        self.nx = int(w / step) + 1
+        self.ny = int(h / step) + 1
+        self.blocked = set()      # стены: карточки таблиц
+        self.used = set()         # клетки, занятые проложенными линиями
+        self.near = set()
+        self.band = set()
+        self._rects = []
+
+    def build_band(self, pad=40):
+        """Полоса вокруг карточек: по ней линии не ходят, чтобы не занимать порты."""
+        self.band = set()
+        for (x, y, w, h) in self._rects:
+            for cx in range(int((x - pad) / self.step), int((x + w + pad) / self.step) + 1):
+                for cy in range(int((y - pad) / self.step), int((y + h + pad) / self.step) + 1):
+                    if (cx, cy) not in self.blocked:
+                        self.band.add((cx, cy))
+
+    def build_near(self):
+        """Клетки у самых стен — проезд по ним дороже, линии не липнут к рамкам."""
+        self.near = set()
+        for (cx, cy) in self.blocked:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    self.near.add((cx + dx, cy + dy))
+        self.near -= self.blocked
+
+    def block_rect(self, x, y, w, h, pad=10):
+        self._rects.append((x, y, w, h))
+        for cx in range(int((x - pad) / self.step), int((x + w + pad) / self.step) + 1):
+            for cy in range(int((y - pad) / self.step), int((y + h + pad) / self.step) + 1):
+                self.blocked.add((cx, cy))
+
+    def cell(self, x, y):
+        return int(round(x / self.step)), int(round(y / self.step))
+
+    def xy(self, cell):
+        return cell[0] * self.step, cell[1] * self.step
+
+    def free(self, cell):
+        cx, cy = cell
+        return (0 <= cx < self.nx and 0 <= cy < self.ny
+                and cell not in self.blocked and cell not in self.used)
+
+    def route_soft(self, start, goal, avoid=frozenset(), pf=900):
+        """Путь, который может пройти рядом с чужими линиями, но дорого."""
+        return self.route(start, goal, keep=False, occupancy={}, own=set(),
+                          pf=pf, avoid=avoid, soft_used=True)
+
+    def route(self, start, goal, keep=True, occupancy=None, own=None, pf=60, avoid=None,
+              soft_used=False):
+        """A* из клетки start в goal; occupancy — сколько линий уже в клетке.
+
+        Стоимость прохода растёт с занятостью клетки, поэтому при повторных
+        проходах линии «расходятся» и в итоге не пересекаются.
+        """
+        occ = occupancy or {}
+        mine = own or set()
+        avoid = avoid or set()
+        if start in avoid or goal in avoid:
+            return None
+        if not self.free(start) or not self.free(goal):
+            return None
+        moves = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        h0 = abs(start[0] - goal[0]) + abs(start[1] - goal[1])
+        seen = {start: 0}
+        prev = {}
+        heap = [(h0, 0, start, -1)]
+        goal_state = None
+        while heap:
+            f, g, cell, d = heapq.heappop(heap)
+            if cell == goal:
+                goal_state = (cell, d)
+                break
+            if g > seen.get(cell, 1 << 30):
+                continue
+            for nd, (dx, dy) in enumerate(moves):
+                nxt = (cell[0] + dx, cell[1] + dy)
+                if nxt in avoid:
+                    continue
+                if soft_used:
+                    if (0 <= nxt[0] < self.nx and 0 <= nxt[1] < self.ny
+                            and nxt not in self.blocked):
+                        pass
+                    else:
+                        continue
+                elif not self.free(nxt):
+                    continue
+                load = occ.get(nxt, 0) - (1 if nxt in mine else 0)
+                if load > 0:
+                    continue
+                if soft_used and nxt in self.used:
+                    load = max(load, 1)
+                cost = (g + 1 + (0 if d in (-1, nd) else 7)
+                        + (2 if nxt in self.near else 0)
+                        + (1 if nxt in self.band else 0) + pf * max(0, load))
+                if cost >= seen.get(nxt, 1 << 30):
+                    continue
+                seen[nxt] = cost
+                prev[nxt] = cell
+                hh = abs(nxt[0] - goal[0]) + abs(nxt[1] - goal[1])
+                heapq.heappush(heap, (cost + hh, cost, nxt, nd))
+        if goal_state is None:
+            return None
+        path = [goal_state[0]]
+        while path[-1] != start:
+            path.append(prev[path[-1]])
+        path.reverse()
+        if keep:
+            for cell in path:
+                self.used.add(cell)
+        return path
+
+
+def _path_points(c, path, step):
+    """Клетки A* → вершины ортогональной ломаной без лишних точек."""
+    pts = [(cell[0] * step, cell[1] * step) for cell in path]
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        ax, ay = out[-1]
+        bx, by = pts[i]
+        cx, cy = pts[i + 1]
+        if (ax == bx == cx) or (ay == by == cy):
+            continue
+        out.append((bx, by))
+    out.append(pts[-1])
+    return out
+
+
+SCHEMA = {
+    'projects': [
+        ('PK', 'Id', 'int', False), ('', 'Code', 'nvarchar(20)', False),
+        ('', 'Name', 'nvarchar(150)', False), ('', 'Customer', 'nvarchar(150)', True),
+        ('', 'Status', 'int', False), ('', 'ProgressPercent', 'int', False)],
+    'estimates': [
+        ('PK', 'Id', 'int', False), ('FK', 'ProjectId', 'int', False),
+        ('', 'Number', 'nvarchar(20)', False), ('', 'Date', 'datetime2', False),
+        ('', 'Status', 'int', False)],
+    'estimate_items': [
+        ('PK', 'Id', 'int', False), ('FK', 'EstimateId', 'int', False),
+        ('FK', 'MaterialId', 'int', True), ('', 'Section', 'nvarchar(60)', False),
+        ('', 'PlannedQuantity', 'decimal(18,3)', False),
+        ('', 'PlannedUnitPrice', 'decimal(18,2)', False)],
+    'work_completions': [
+        ('PK', 'Id', 'int', False), ('FK', 'EstimateId', 'int', False),
+        ('FK', 'ProjectId', 'int', False), ('', 'Date', 'datetime2', False),
+        ('', 'DocumentNumber', 'nvarchar(32)', False)],
+    'work_completion_items': [
+        ('PK', 'Id', 'int', False), ('FK', 'WorkCompletionId', 'int', False),
+        ('FK', 'EstimateItemId', 'int', False), ('', 'Quantity', 'decimal(18,3)', False)],
+    'material_usages': [
+        ('PK', 'Id', 'int', False), ('FK', 'ProjectId', 'int', False),
+        ('FK', 'MaterialId', 'int', False), ('FK', 'EstimateId', 'int', True),
+        ('FK', 'EstimateItemId', 'int', True), ('FK', 'WorkCompletionId', 'int', True),
+        ('FK', 'CreatedByUserId', 'int', True), ('', 'Quantity', 'decimal(18,3)', False),
+        ('', 'UsedOn', 'datetime2', False)],
+    'materials': [
+        ('PK', 'Id', 'int', False), ('FK', 'SupplierId', 'int', True),
+        ('', 'Code', 'nvarchar(30)', False), ('', 'Unit', 'int', False),
+        ('', 'Price', 'decimal(18,2)', False), ('', 'StockQuantity', 'decimal(18,3)', False)],
+    'suppliers': [
+        ('PK', 'Id', 'int', False), ('', 'Name', 'nvarchar(150)', False),
+        ('', 'Unp', 'nvarchar(9)', True), ('', 'Phone', 'nvarchar(20)', True),
+        ('', 'Rating', 'int', False)],
+    'deliveries': [
+        ('PK', 'Id', 'int', False), ('FK', 'SupplierId', 'int', False),
+        ('FK', 'ProjectId', 'int', True), ('', 'Number', 'nvarchar(20)', False),
+        ('', 'Date', 'datetime2', False)],
+    'delivery_items': [
+        ('PK', 'Id', 'int', False), ('FK', 'DeliveryId', 'int', False),
+        ('FK', 'MaterialId', 'int', False), ('', 'Quantity', 'decimal(18,3)', False),
+        ('', 'UnitPrice', 'decimal(18,2)', False)],
+    'users': [
+        ('PK', 'Id', 'int', False), ('', 'Login', 'nvarchar(50)', False),
+        ('', 'DisplayName', 'nvarchar(120)', False), ('', 'Role', 'int', False),
+        ('', 'IsActive', 'bit', False)],
+}
+
+LINKS = [
+    # (потомок, столбец-внешний ключ, родитель)
+    ('materials', 'SupplierId', 'suppliers'),
+    ('deliveries', 'SupplierId', 'suppliers'),
+    ('deliveries', 'ProjectId', 'projects'),
+    ('delivery_items', 'DeliveryId', 'deliveries'),
+    ('delivery_items', 'MaterialId', 'materials'),
+    ('estimates', 'ProjectId', 'projects'),
+    ('estimate_items', 'EstimateId', 'estimates'),
+    ('estimate_items', 'MaterialId', 'materials'),
+    ('work_completions', 'EstimateId', 'estimates'),
+    ('work_completions', 'ProjectId', 'projects'),
+    ('work_completion_items', 'WorkCompletionId', 'work_completions'),
+    ('work_completion_items', 'EstimateItemId', 'estimate_items'),
+    ('material_usages', 'ProjectId', 'projects'),
+    ('material_usages', 'MaterialId', 'materials'),
+    ('material_usages', 'EstimateId', 'estimates'),
+    ('material_usages', 'EstimateItemId', 'estimate_items'),
+    ('material_usages', 'WorkCompletionId', 'work_completions'),
+    ('material_usages', 'CreatedByUserId', 'users'),
+]
+
+# «Списания» — в центре, вокруг него его родители, снаружи — остальные таблицы
+PLACE = {
+    'suppliers': (64, 80),
+    'materials': (664, 80),
+    'work_completions': (1264, 80),
+    'users': (1864, 80),
+    'projects': (64, 500),
+    'material_usages': (664, 500),
+    'estimate_items': (1264, 500),
+    'work_completion_items': (1864, 500),
+    'deliveries': (64, 920),
+    'estimates': (664, 920),
+    'delivery_items': (1264, 920),
+}
+
+
+def db_full():
+    """Полная физическая модель: все таблицы и все внешние ключи.
+
+    Линии прокладываются по сетке (A*): каждая следующая идёт только по
+    свободным клеткам, поэтому линии не пересекают ни карточки, ни друг друга.
+    Концы линий подключены ровно к строкам ключей: «воронья лапка» — к строке
+    внешнего ключа потомка, подпись «1» — к строке Id родителя.
+    """
+    c = Canvas(2200, 1180)
+    c._owner_ctx('full')
+
+    cards = {}
+    for name, (x, y) in PLACE.items():
+        cards[name] = pcard(c, x, y, name, SCHEMA[name])
+
+    router = Router(2200, 1180)
+    for box in cards.values():
+        router.block_rect(*box, pad=8)
+    router.build_near()
+    router.build_band(pad=18)
+
+    # work_completions.project_id не показан линией: объект акта берётся из его сметы
+    links = list(LINKS)
+
+    def dist(ln):
+        return (abs(PLACE[ln[0]][0] - PLACE[ln[2]][0])
+                + abs(PLACE[ln[0]][1] - PLACE[ln[2]][1]))
+    # сначала «веер» связей, входящих в «Списания», затем местные связи
+    order = ([ln for ln in sorted(links, key=dist) if ln[0] == 'material_usages']
+             + [ln for ln in sorted(links, key=dist) if ln[0] != 'material_usages'])
+
+    def border_point(card, row, side):
+        x, y, w, h = card
+        return ((x if side == 'left' else x + w), row_y(card, row))
+
+    # ---------------------------------------------------------- порты связей
+    net_rows = []
+    slot = {}          # (карточка, строка, сторона) → сколько портов уже занято
+    for child, col, parent in order:
+        ci = [r[1] for r in SCHEMA[child]].index(col)
+        cside = 'left' if PLACE[parent][0] < PLACE[child][0] else 'right'
+        pside = 'left' if PLACE[child][0] < PLACE[parent][0] else 'right'
+        ck = slot.get((child, ci, cside), 0)
+        pk = slot.get((parent, 0, pside), 0)
+        slot[(child, ci, cside)] = ck + 1
+        slot[(parent, 0, pside)] = pk + 1
+        net_rows.append({'child': child, 'col': col, 'parent': parent, 'ci': ci,
+                         'cside': cside, 'pside': pside, 'ck': ck, 'pk': pk})
+
+    def net_ports(net, cside=None, pside=None, extra=0):
+        """Точки на рамке, точки на сетке и занятые коридоры до портов."""
+        cside = cside or net['cside']
+        pside = pside or net['pside']
+        dirc = -1 if cside == 'left' else 1
+        dirp = -1 if pside == 'left' else 1
+        dya = (0, -8, 8)[net['ck'] % 3]
+        dyb = (0, -8, 8)[net['pk'] % 3]
+        a0 = border_point(cards[net['child']], net['ci'], cside)
+        b0 = border_point(cards[net['parent']], 0, pside)
+        a = (a0[0], int(round((a0[1] + dya) / STEP)) * STEP)
+        b = (b0[0], int(round((b0[1] + dyb) / STEP)) * STEP)
+        ka = 3 + (net['ck'] + extra) % 5
+        kb = 3 + (net['pk'] + extra) % 5
+        pa = (a[0] + dirc * ka * STEP, a[1])
+        pb = (b[0] + dirp * kb * STEP, b[1])
+
+        def corridor(p, d, k):
+            cx, cy = router.cell(*p)
+            end = cx + d * k
+            cells = {(x, cy) for x in range(min(cx, end), max(cx, end) + 1)}
+            return cells, (end, cy)
+
+        ca, sc = corridor(a, dirc, ka)
+        cb, gc = corridor(b, dirp, kb)
+        return a, b, pa, pb, list(ca | cb), sc, gc
+
+    # ---- раскладка линий: случайные перезапуски + обход по внешнему коридору
+    import random
+    import time as _time
+
+    W, H = 2200, 1180
+
+    def attempt(seed, deadline):
+        rnd = random.Random(seed)
+        router.used = set()
+        nets = [{**n, 'a': None, 'b': None, 'pa': None, 'pb': None, 'stubs': [],
+                 'start': None, 'goal': None, 'path': None} for n in net_rows]
+        idx = list(range(len(nets)))
+        idx.sort(key=lambda i: (abs(PLACE[nets[i]['child']][0] - PLACE[nets[i]['parent']][0])
+                                + abs(PLACE[nets[i]['child']][1] - PLACE[nets[i]['parent']][1])))
+        for k in range(len(idx) - 1):
+            if rnd.random() < 0.3:
+                idx[k], idx[k + 1] = idx[k + 1], idx[k]
+
+        def place(i, variants):
+            net = nets[i]
+            for cvar, pvar in variants:
+                for extra in range(2):
+                    a, b, pa, pb, stubs, sc, gc = net_ports(net, cside=cvar, pside=pvar, extra=extra)
+                    if any(cell in router.used for cell in stubs):
+                        continue
+                    if not router.free(sc) or not router.free(gc):
+                        continue
+                    path = router.route(sc, gc, keep=False, avoid=set(stubs) - {sc, gc})
+                    if not path:
+                        continue
+                    for cell in stubs + path:
+                        router.used.add(cell)
+                    net.update(a=a, b=b, pa=pa, pb=pb, stubs=stubs, start=sc, goal=gc, path=path)
+                    return True
+            return False
+
+        def natural(n):
+            return [(None, None), ('right' if n['cside'] == 'left' else 'left', None),
+                    (None, 'right' if n['pside'] == 'left' else 'left')]
+        for i in idx:
+            place(i, natural(nets[i]))
+
+        placed = sum(1 for n in nets if n['path'])
+        total = sum(len(n['path']) for n in nets if n['path'])
+        return placed, total, nets
+
+    best = ((0, 10 ** 9), None)
+    t0 = _time.time()
+    seed = 0
+    allow = t0 + 200
+    while _time.time() < allow:
+        placed, total, nets = attempt(seed, allow)
+        seed += 1
+        if (placed, -total) > best[0]:
+            best = ((placed, -total), nets)
+
+    (placed, _neg), nets = best
+
+    # ---- «подтяжка»: каждую линию пробуем проложить заново, оставляем короткий вариант
+    def try_route(net, cvar, pvar):
+        a, b, pa, pb, stubs, sc, gc = net_ports(net, cside=cvar, pside=pvar)
+        if any(cell in router.used for cell in stubs):
+            return None
+        if not router.free(sc) or not router.free(gc):
+            return None
+        path = router.route(sc, gc, keep=False, avoid=set(stubs) - {sc, gc})
+        if not path:
+            return None
+        return a, b, pa, pb, stubs, sc, gc, path
+
+    def trim(nets, rounds=2):
+        for _ in range(rounds):
+            order = sorted([i for i, n in enumerate(nets) if n['path']],
+                           key=lambda i: -len(nets[i]['path']))
+            for i in order:
+                net = nets[i]
+                saved = (net['a'], net['b'], net['pa'], net['pb'],
+                         list(net['stubs']), list(net['path']))
+                for cell in saved[4] + saved[5]:
+                    router.used.discard(cell)
+                variants = [(None, None),
+                            ('right' if net['cside'] == 'left' else 'left', None),
+                            (None, 'right' if net['pside'] == 'left' else 'left')]
+                got = None
+                for cvar, pvar in variants:
+                    r = try_route(net, cvar, pvar)
+                    if r and (got is None or len(r[7]) < len(got[7])):
+                        got = r
+                if got and len(got[7]) < len(saved[5]):
+                    a, b, pa, pb, stubs, sc, gc, path = got
+                    for cell in stubs + path:
+                        router.used.add(cell)
+                    net.update(a=a, b=b, pa=pa, pb=pb, stubs=stubs, start=sc, goal=gc, path=path)
+                else:
+                    net.update(a=saved[0], b=saved[1], pa=saved[2], pb=saved[3],
+                               stubs=saved[4], path=saved[5])
+                    for cell in saved[4] + saved[5]:
+                        router.used.add(cell)
+        return sum(1 for n in nets if n['path'])
+
+    placed = trim(nets)
+
+    # ---- вторая фаза: недостающие линии допускают пересечение (потом — разрыв)
+    for net in nets:
+        if net['path'] is not None:
+            continue
+        for cvar, pvar in [(None, None), ('right' if net['cside'] == 'left' else 'left', None),
+                           (None, 'right' if net['pside'] == 'left' else 'left')]:
+            a, b, pa, pb, stubs, sc, gc = net_ports(net, cside=cvar, pside=pvar)
+            if any(cell in router.used for cell in stubs):
+                continue
+            path = router.route_soft(sc, gc, avoid=set(stubs) - {sc, gc})
+            if not path:
+                continue
+            for cell in stubs + path:
+                router.used.add(cell)
+            net.update(a=a, b=b, pa=pa, pb=pb, stubs=stubs, start=sc, goal=gc, path=path)
+            placed += 1
+            break
+
+    failed = [n for n in nets if not n['path']]
+
+    # ---- ломаные
+    polys = []
+    for net in nets:
+        if not net['path']:
+            continue
+        pts = [net['a'], net['pa']] + _path_points(c, net['path'], STEP) + [net['pb'], net['b']]
+        clean = [pts[0]]
+        for pt in pts[1:]:
+            if pt != clean[-1]:
+                clean.append(pt)
+        polys.append(clean)
+
+    def _segs(poly):
+        return [(poly[i], poly[i + 1]) for i in range(len(poly) - 1)]
+
+    def _cross(s1, s2):
+        """Точка пересечения двух ортогональных отрезков (внутри обоих)."""
+        (x1, y1), (x2, y2) = s1
+        (x3, y3), (x4, y4) = s2
+        h1 = (y1 == y2)
+        h2 = (y3 == y4)
+        if h1 == h2:
+            return None
+        if h1:
+            (xa, xb), y = (min(x1, x2), max(x1, x2)), y1
+            x, (ya, yb) = x3, (min(y3, y4), max(y3, y4))
+        else:
+            (xa, xb), y = (min(x3, x4), max(x3, x4)), y3
+            x, (ya, yb) = x1, (min(y1, y2), max(y1, y2))
+        if xa + 1 < x < xb - 1 and ya + 1 < y < yb - 1:
+            return (float(x), float(y))
+        return None
+
+    gaps = {i: [] for i in range(len(polys))}
+    for i in range(len(polys)):
+        for j in range(i + 1, len(polys)):
+            for s1 in _segs(polys[i]):
+                for s2 in _segs(polys[j]):
+                    pt = _cross(s1, s2)
+                    if pt:
+                        gaps[j].append(pt)
+
+    half = 4.0
+    for i, poly in enumerate(polys):
+        pts = gaps[i]
+        for k in range(len(poly) - 1):
+            p0, p1 = poly[k], poly[k + 1]
+            cuts = []
+            for (gx, gy) in pts:
+                if p0[1] == p1[1] == gy and min(p0[0], p1[0]) - half <= gx <= max(p0[0], p1[0]) + half:
+                    cuts.append((gx, 0))
+                elif p0[0] == p1[0] == gx and min(p0[1], p1[1]) - half <= gy <= max(p0[1], p1[1]) + half:
+                    cuts.append((gy, 1))
+            if not cuts:
+                c.line(p0, p1, width=1.3)
+                continue
+            horiz = p0[1] == p1[1]
+            vals = sorted(t[0] for t in cuts)
+            if horiz:
+                x0, x1 = min(p0[0], p1[0]), max(p0[0], p1[0])
+                spans = []
+                cur = x0
+                for v in vals:
+                    if v - half > cur:
+                        spans.append((cur, v - half))
+                    cur = max(cur, v + half)
+                if x1 > cur:
+                    spans.append((cur, x1))
+                for (xa, xb) in spans:
+                    if xb - xa >= 2:
+                        c.line((xa, p0[1]), (xb, p0[1]), width=1.3)
+            else:
+                y0, y1 = min(p0[1], p1[1]), max(p0[1], p1[1])
+                spans = []
+                cur = y0
+                for v in vals:
+                    if v - half > cur:
+                        spans.append((cur, v - half))
+                    cur = max(cur, v + half)
+                if y1 > cur:
+                    spans.append((cur, y1))
+                for (ya, yb) in spans:
+                    if yb - ya >= 2:
+                        c.line((p0[0], ya), (p0[0], yb), width=1.3)
+
+    # ---- легенда (в нижнем поле листа, вне схемы)
+    for k, line in enumerate([
+            'PK — первичный ключ,  FK — внешний ключ;  ∅ (в правом столбце) — «Разреш. NULL»: '
+            'NULL допустим;  без ∅ — NOT NULL',
+            'Стрелка указывает на родительскую таблицу: линия выходит из строки внешнего ключа '
+            'и входит в строку Id родителя']):
+        c.d.text((120, c.h * c.s - 96 + k * 44), line, font=c.font(7.6), fill=INK)
+
+    for net in nets:
+        if not net['path']:
+            continue
+        bx, by = net['b']
+        d = -1 if net['pside'] == 'left' else 1
+        for ddy in (-4.0, 0.0, 4.0):
+            c.d.line([(bx * c.s, by * c.s),
+                      ((bx + d * 7) * c.s, (by + ddy) * c.s)],
+                     fill=INK, width=max(1, int(round(0.95 * c.s))))
+
+    print('проложено:', placed, 'из', len(net_rows), '| разрывов:', sum(len(v) for v in gaps.values()),
+          '| нет:', [(n['child'], n['col'], n['parent']) for n in failed])
+
+    c.save(os.path.join(OUT, 'db-full.png'))
+    return c
