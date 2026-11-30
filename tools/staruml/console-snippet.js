@@ -1,9 +1,12 @@
 /*
-  StroyControl: пять UML-диаграмм в StarUML с автоматической расстановкой.
+  StroyControl: шесть UML-диаграмм в StarUML с автоматической расстановкой
+  (две диаграммы вариантов использования, состояния сметы, две диаграммы
+  деятельности, диаграмма классов предметной области).
     1. File -> New (шаблон UMLMinimal) или File -> Open.
     2. View -> Script Console (Ctrl+Alt+J).
     3. Вставить весь текст файла в строку ввода, нажать Enter.
   Повторный запуск безопасен: прежняя модель StroyControl удаляется и строится заново.
+  Из этого файла собирается расширение: python3 tools/staruml/build_extension.py
 */
 (function () {
 
@@ -390,6 +393,391 @@ var SC_DATA = {
       "Передать отчёт руководителю",
       "Записать действие в журнал"
     ]
+  ],
+  "classes": [
+    {
+      "name": "User",
+      "x": 340,
+      "y": 40,
+      "attrs": [
+        [
+          "Login",
+          "string"
+        ],
+        [
+          "DisplayName",
+          "string"
+        ],
+        [
+          "Role",
+          "UserRole"
+        ],
+        [
+          "IsActive",
+          "bool"
+        ],
+        [
+          "Email",
+          "string"
+        ],
+        [
+          "LastLoginAt",
+          "DateTime"
+        ]
+      ]
+    },
+    {
+      "name": "Project",
+      "x": 30,
+      "y": 260,
+      "attrs": [
+        [
+          "Code",
+          "string"
+        ],
+        [
+          "Name",
+          "string"
+        ],
+        [
+          "Customer",
+          "string"
+        ],
+        [
+          "ContractSum",
+          "decimal"
+        ],
+        [
+          "TotalArea",
+          "decimal"
+        ],
+        [
+          "Status",
+          "ProjectStatus"
+        ],
+        [
+          "ProgressPercent",
+          "int"
+        ]
+      ]
+    },
+    {
+      "name": "Estimate",
+      "x": 30,
+      "y": 520,
+      "attrs": [
+        [
+          "Number",
+          "string"
+        ],
+        [
+          "Name",
+          "string"
+        ],
+        [
+          "Status",
+          "EstimateStatus"
+        ],
+        [
+          "Date",
+          "DateTime"
+        ],
+        [
+          "MarkupPercent",
+          "decimal"
+        ],
+        [
+          "ProfitPercent",
+          "decimal"
+        ]
+      ]
+    },
+    {
+      "name": "WorkCompletion",
+      "x": 340,
+      "y": 520,
+      "attrs": [
+        [
+          "Date",
+          "DateTime"
+        ],
+        [
+          "DocumentNumber",
+          "string"
+        ],
+        [
+          "Note",
+          "string"
+        ]
+      ]
+    },
+    {
+      "name": "EstimateItem",
+      "x": 340,
+      "y": 780,
+      "attrs": [
+        [
+          "IsWork",
+          "bool"
+        ],
+        [
+          "WorkName",
+          "string"
+        ],
+        [
+          "WorkUnit",
+          "string"
+        ],
+        [
+          "Section",
+          "string"
+        ],
+        [
+          "PlannedQuantity",
+          "decimal"
+        ],
+        [
+          "PlannedUnitPrice",
+          "decimal"
+        ]
+      ]
+    },
+    {
+      "name": "MaterialUsage",
+      "x": 690,
+      "y": 260,
+      "attrs": [
+        [
+          "Quantity",
+          "decimal"
+        ],
+        [
+          "UnitPrice",
+          "decimal"
+        ],
+        [
+          "Date",
+          "DateTime"
+        ],
+        [
+          "DocumentNumber",
+          "string"
+        ]
+      ]
+    },
+    {
+      "name": "WorkCompletionItem",
+      "x": 690,
+      "y": 780,
+      "attrs": [
+        [
+          "Quantity",
+          "decimal"
+        ],
+        [
+          "UnitPrice",
+          "decimal"
+        ]
+      ]
+    },
+    {
+      "name": "Supplier",
+      "x": 1010,
+      "y": 40,
+      "attrs": [
+        [
+          "Name",
+          "string"
+        ],
+        [
+          "Unp",
+          "string"
+        ],
+        [
+          "ContactPerson",
+          "string"
+        ],
+        [
+          "Phone",
+          "string"
+        ],
+        [
+          "Rating",
+          "int"
+        ]
+      ]
+    },
+    {
+      "name": "Material",
+      "x": 1010,
+      "y": 260,
+      "attrs": [
+        [
+          "Code",
+          "string"
+        ],
+        [
+          "Name",
+          "string"
+        ],
+        [
+          "Category",
+          "string"
+        ],
+        [
+          "Unit",
+          "UnitOfMeasure"
+        ],
+        [
+          "Price",
+          "decimal"
+        ],
+        [
+          "StockQuantity",
+          "decimal"
+        ],
+        [
+          "MinStock",
+          "decimal"
+        ]
+      ]
+    },
+    {
+      "name": "Delivery",
+      "x": 1310,
+      "y": 520,
+      "attrs": [
+        [
+          "Number",
+          "string"
+        ],
+        [
+          "Date",
+          "DateTime"
+        ],
+        [
+          "InvoiceNumber",
+          "string"
+        ],
+        [
+          "Note",
+          "string"
+        ]
+      ]
+    },
+    {
+      "name": "DeliveryItem",
+      "x": 1310,
+      "y": 780,
+      "attrs": [
+        [
+          "Quantity",
+          "decimal"
+        ],
+        [
+          "UnitPrice",
+          "decimal"
+        ]
+      ]
+    }
+  ],
+  "classAssoc": [
+    [
+      "Project",
+      "Estimate",
+      "1",
+      "*"
+    ],
+    [
+      "Estimate",
+      "EstimateItem",
+      "1",
+      "*"
+    ],
+    [
+      "Material",
+      "EstimateItem",
+      "1",
+      "*"
+    ],
+    [
+      "Supplier",
+      "Material",
+      "1",
+      "*"
+    ],
+    [
+      "Supplier",
+      "Delivery",
+      "1",
+      "*"
+    ],
+    [
+      "Delivery",
+      "DeliveryItem",
+      "1",
+      "*"
+    ],
+    [
+      "Material",
+      "DeliveryItem",
+      "1",
+      "*"
+    ],
+    [
+      "Project",
+      "WorkCompletion",
+      "1",
+      "*"
+    ],
+    [
+      "Estimate",
+      "WorkCompletion",
+      "1",
+      "*"
+    ],
+    [
+      "WorkCompletion",
+      "WorkCompletionItem",
+      "1",
+      "*"
+    ],
+    [
+      "EstimateItem",
+      "WorkCompletionItem",
+      "1",
+      "*"
+    ],
+    [
+      "WorkCompletion",
+      "MaterialUsage",
+      "1",
+      "*"
+    ],
+    [
+      "Material",
+      "MaterialUsage",
+      "1",
+      "*"
+    ],
+    [
+      "Project",
+      "MaterialUsage",
+      "1",
+      "*"
+    ],
+    [
+      "User",
+      "WorkCompletion",
+      "1",
+      "*"
+    ],
+    [
+      "User",
+      "MaterialUsage",
+      "1",
+      "*"
+    ]
   ]
 };
 
@@ -486,18 +874,69 @@ function bandLayout (actors, useCases, assoc) {
   }
   y = 200
   for (i = 0; i < actors.length; i++) {
-    actPos[actors[i]] = { x: 30, y: y + 35 }
+    /* актёры расходятся по сторонам: чётные — слева, нечётные — справа,
+       их варианты использования при этом зеркально смещаются к актёру */
+    var rightSide = (i % 2 === 1)
+    actPos[actors[i]] = { x: rightSide ? 1300 : 30, y: y + 35 }
     col = 0
     for (j = 0; j < assoc.length; j++) {
       if (assoc[j][0] !== actors[i]) continue
       u = assoc[j][1]
       if (ucPos[u]) continue
-      ucPos[u] = { x: 300 + col * 245, y: y + (col % 2) * 48 }
+      ucPos[u] = {
+        x: (rightSide ? 1050 : 300) - (rightSide ? 1 : -1) * col * 245,
+        y: y + (col % 2) * 48
+      }
       col = col + 1
     }
     y = y + 185
   }
-  /* ВИ, не связанные ни с одним актёром (цели include), — компактной сеткой */
+  /* ВИ без прямой связи с актёром (цели include) ставим вплотную к тому ВИ,
+     из которого на них ссылаются: длинные нитки через всю схему пропадают */
+  function busy (x, y) {
+    var k, p
+    for (k in ucPos) {
+      p = ucPos[k]
+      if (Math.abs(p.x - x) < 215 && Math.abs(p.y - y) < 85) return true
+    }
+    for (k in actPos) {
+      p = actPos[k]
+      if (Math.abs(p.x - x) < 130 && Math.abs(p.y - y) < 95) return true
+    }
+    return false
+  }
+  /* сначала пробуем поставить цель include прямо под источником (короткая
+     вертикальная нитка), потом сбоку, потом выше/ниже — расходящимися кольцами */
+  var offsets = []
+  var dxs = [0, 245, -245, 490, -490]
+  var rr, dd
+  for (rr = 1; rr <= 4; rr++) {
+    for (dd = 0; dd < dxs.length; dd++) {
+      offsets.push([dxs[dd], rr * 105])
+      offsets.push([dxs[dd], -rr * 105])
+    }
+  }
+  var inc = SC_DATA.includes
+  var pass, placed, k2
+  for (pass = 0; pass < 4; pass++) {
+    placed = false
+    for (k2 = 0; k2 < inc.length; k2++) {
+      var src = inc[k2][0]
+      var dst = inc[k2][1]
+      if (!ucPos[src] || ucPos[dst]) continue
+      for (i = 0; i < offsets.length; i++) {
+        var ox = ucPos[src].x + offsets[i][0]
+        var oy = ucPos[src].y + offsets[i][1]
+        if (ox < 300 || ox > 1060) continue
+        if (busy(ox, oy)) continue
+        ucPos[dst] = { x: ox, y: oy }
+        placed = true
+        break
+      }
+    }
+    if (!placed) break
+  }
+  /* что всё-таки осталось без места — компактной сеткой внизу */
   var rest = 0
   for (i = 0; i < useCases.length; i++) {
     u = useCases[i]
@@ -595,8 +1034,9 @@ function buildStroyControl () {
     }
   }
 
-  function place (dg, modelId, name, modelElem, x, y) {
+  function place (dg, modelId, name, modelElem, x, y, w0, h0) {
     var size = SIZES[modelId] || { w: 160, h: 60 }
+    if (w0) size = { w: w0, h: h0 }
     var opts = {
       x1: x, y1: y, x2: x + size.w, y2: y + size.h
     }
@@ -748,12 +1188,60 @@ function buildStroyControl () {
     if (ev) link(dg, 'UMLControlFlow', views[actions[actions.length - 1]], ev)
   }
 
+
+  /* класс с атрибутами: атрибуты кладутся в собственное поле attributes */
+  function klass (spec) {
+    var el = elem('UMLClass', spec.name)
+    if (!el || !spec.attrs) return el
+    var k
+    for (k = 0; k < spec.attrs.length; k++) {
+      var pair = spec.attrs[k]
+      try {
+        app.factory.createModel({
+          id: 'UMLAttribute', parent: el, field: 'attributes',
+          modelInitializer: function (a) { a.name = pair[0]; a.type = pair[1] }
+        })
+      } catch (e) {
+        fail('атрибут ' + spec.name + '.' + pair[0] + ': ' + e.message)
+      }
+    }
+    return el
+  }
+
+  function associate (dg, v1, v2, m1, m2) {
+    var rel = link(dg, 'UMLAssociation', v1, v2)
+    if (!rel || !rel.model) return
+    try {
+      if (rel.model.end1) rel.model.end1.multiplicity = m1
+      if (rel.model.end2) rel.model.end2.multiplicity = m2
+    } catch (e) {
+      fail('кратность ассоциации: ' + e.message)
+    }
+  }
+
+  /* ---------- 6. диаграмма классов ---------- */
+  function classDiagram (name, classes, assoc) {
+    var dg = newDiagram('UMLClassDiagram', name)
+    if (!dg) return
+    var views = {}
+    var i
+    for (i = 0; i < classes.length; i++) {
+      var spec = classes[i]
+      var h = 34 + 18 * (spec.attrs ? spec.attrs.length : 0)
+      views[spec.name] = place(dg, 'UMLClass', spec.name, klass(spec), spec.x, spec.y, 250, h)
+    }
+    for (i = 0; i < assoc.length; i++) {
+      associate(dg, views[assoc[i][0]], views[assoc[i][1]], assoc[i][2], assoc[i][3])
+    }
+  }
+
   useCaseDiagram('ВИ - все роли', SC_DATA.actors, SC_DATA.useCases, SC_DATA.assoc, SC_DATA.includes)
   useCaseDiagram('ВИ - снабженец и прораб', SC_DATA.storeActors, SC_DATA.storeUseCases,
                  SC_DATA.storeAssoc, SC_DATA.storeIncludes)
   statechartDiagram('Состояния сметы', SC_DATA.states, SC_DATA.transitions)
   activityDiagram('Деятельность - оформление акта работ', SC_DATA.actActions, SC_DATA.actFlows)
   activityDiagram('Деятельность - анализ отклонений', SC_DATA.devActions, SC_DATA.devFlows)
+  classDiagram('Классы предметной области', SC_DATA.classes, SC_DATA.classAssoc)
 
   return summary
 }
