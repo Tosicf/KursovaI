@@ -61,7 +61,7 @@
 | `Error 28 … Type mismatch in parameter 1` | `Function E(what)` / `Sub PutActor(d, obj)` — нетипизированные параметры процедур | пользовательских процедур нет, весь код в `Main` |
 | русский текст вида `Ѓ®¤Ґ«м` | файл сохранён в UTF-8 | `.ebs` хранятся в Windows-1251 + CRLF |
 | пустое окно отчёта | в RoseScript нет константы `vbCrLf`, строки не склеивались | отчёт собирается одной строкой через ` | ` |
-| `ActiveProject: 443 Object does not have a default value` | в RoseScript нет свойства `ActiveProject` (это имя из COM-автоматизации) | модель берётся из `RoseApp.CurrentModel` |
+| `443 Object does not have a default value` или `57 … ActiveProject is not a property of the object` | в RoseScript нет свойства `ActiveProject`: это имя из COM-автоматизации, а RoseScript сверяет имена с библиотекой типов | модель берётся из `RoseApp.CurrentModel`, обращений к `ActiveProject` в скриптах нет |
 
 Каждый вызов обёрнут в `On Error`, поэтому скрипт всегда доходит до конца и
 показывает окно «Вызовов: 265, ошибок: N» со списком того, что не удалось

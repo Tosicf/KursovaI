@@ -4,39 +4,87 @@
 '  Run: open a model (File -> New / File -> Open), then
 '       Tools -> Scripts -> Run Script... -> this file.
 '  The report is ONE line separated by ' | ' (no vbCrLf in RoseScript).
-'  Version 4. Creates test elements 'probe ...' in the model.
+'  Version 5. Creates test elements 'probe ...' in the model.
+'  Zero error number = the call works. RoseScript checks property names
+'  against the type library, so a wrong name stops the script with
+'  'Error 57 ... is not a property of the object' on that line.
 ' ---------------------------------------------------------------
 
 Sub Main
-    Dim model, o, d, s
+    Dim model, uc, act, d, d2, d3, st, tr, lane, s
 
-    s = "probe v4"
+    s = "probe v5"
     On Error Resume Next
 
     Set model = RoseApp.CurrentModel
     s = s & " | CurrentModel: " & Err.Number & " " & Err.Description
-    If Err.Number <> 0 Then
-        Err.Clear
-        Set model = RoseApp.ActiveProject.Models.GetFirst
-        s = s & " | ActiveProject: " & Err.Number & " " & Err.Description
-        Err.Clear
-    End If
-
-    Set o = model.AddUseCase("probe use case")
+    Err.Clear
+    Set uc = model.AddUseCase("probe uc")
     s = s & " | AddUseCase: " & Err.Number & " " & Err.Description
     Err.Clear
-
-    Set o = model.AddActor("probe actor")
+    Set act = model.AddActor("probe actor")
     s = s & " | AddActor: " & Err.Number & " " & Err.Description
     Err.Clear
-
     Set d = model.AddUseCaseDiagram("probe uc diagram")
     s = s & " | AddUseCaseDiagram: " & Err.Number & " " & Err.Description
     Err.Clear
-
-    d.AddUseCase o
+    d.AddActor act
+    s = s & " | diagram.AddActor: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d.AddUseCase uc
     s = s & " | diagram.AddUseCase: " & Err.Number & " " & Err.Description
     Err.Clear
+    Set tr = model.AddAssociation(act, uc)
+    s = s & " | AddAssociation: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d.AddAssociation tr
+    s = s & " | diagram.AddAssociation: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set tr = model.AddDependency(uc, act)
+    s = s & " | AddDependency: " & Err.Number & " " & Err.Description
+    Err.Clear
+    tr.Stereotype = "include"
+    s = s & " | dependency.Stereotype: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d.AddDependency tr
+    s = s & " | diagram.AddDependency: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set st = model.AddState("probe state")
+    s = s & " | AddState: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set d2 = model.AddStatechartDiagram("probe state diagram")
+    s = s & " | AddStatechartDiagram: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d2.AddState st
+    s = s & " | diagram.AddState: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set tr = model.AddStateTransition(st, st)
+    s = s & " | AddStateTransition: " & Err.Number & " " & Err.Description
+    Err.Clear
+    tr.Name = "probe transition"
+    s = s & " | transition.Name: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d2.AddStateTransition tr
+    s = s & " | diagram.AddStateTransition: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set act = model.AddActivity("probe activity")
+    s = s & " | AddActivity: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set d3 = model.AddActivityDiagram("probe activity diagram")
+    s = s & " | AddActivityDiagram: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d3.AddActivity act
+    s = s & " | diagram.AddActivity: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set lane = d3.AddSwimlane("probe lane")
+    s = s & " | diagram.AddSwimlane: " & Err.Number & " " & Err.Description
+    Err.Clear
+    Set tr = model.AddTransition(act, act)
+    s = s & " | AddTransition: " & Err.Number & " " & Err.Description
+    Err.Clear
+    d3.AddTransition tr
+    s = s & " | diagram.AddTransition: " & Err.Number & " " & Err.Description
+    Err.Clear
 
-    MsgBox s, 64, "Probe RoseScript v4"
+    MsgBox s, 64, "Probe RoseScript v5"
 End Sub
