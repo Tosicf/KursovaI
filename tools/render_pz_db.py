@@ -308,69 +308,77 @@ def card_right(box):
     return box[0] + box[2]
 
 
-def rel_h(c, x1, x2, y, n_at_right=True, label='1'):
-    """Горизонтальная связь 1:N: слева «1», справа «N»."""
-    hline(c, x1, x2, y)
-    if n_at_right:
-        c.mult(x1 + 6, y - 14, '1')
-        crow(c, (x2, y), (x1, y))
-        c.mult(x2 - 20, y - 14, 'N')
+def _seg_label(p, q, dist, off, boxes):
+    """Подпись у конца отрезка: отступ по линии + перпендикуляр,
+    с переносом на другую сторону, если точка попала на карточку."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    length = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / length, dy / length
+    px, py = -uy, ux
+
+    def point(sign):
+        return p[0] + ux * dist + px * off * sign, p[1] + uy * dist + py * off * sign
+
+    x, y = point(1)
+    for bx, by, bw, bh in boxes:
+        if bx - 2 <= x <= bx + bw + 2 and by - 2 <= y <= by + bh + 2:
+            x, y = point(-1)
+            break
+    return x, y
+
+
+def db_link(c, path, boxes, many='end', one_label='1', many_label='N'):
+    """Ортогональная связь 1:N между карточками таблиц.
+
+    path — список точек; первая лежит на рамке первой карточки, последняя —
+    на рамке второй. many — с какой стороны кратность «много».
+    """
+    for i in range(len(path) - 1):
+        c.line(path[i], path[i + 1], width=1.4)
+    if many == 'end':
+        crow(c, path[-1], path[-2])
+        mx, my = _seg_label(path[-1], path[-2], 26, 13, boxes)
+        ox, oy = _seg_label(path[0], path[1], 24, 13, boxes)
     else:
-        c.mult(x2 - 16, y - 14, '1')
-        crow(c, (x1, y), (x2, y))
-        c.mult(x1 + 6, y - 14, 'N')
-
-
-def rel_v(c, y1, y2, x, one_top=True):
-    """Вертикальная связь 1:N: сверху «1», снизу «N»."""
-    vline(c, x, y1, y2)
-    c.mult(x + 8, y1 + 12, '1')
-    crow(c, (x, y2), (x, y1))
-    c.mult(x - 16, y2 - 12, 'N')
+        crow(c, path[0], path[1])
+        mx, my = _seg_label(path[0], path[1], 26, 13, boxes)
+        ox, oy = _seg_label(path[-1], path[-2], 24, 13, boxes)
+    c.mult(ox, oy, one_label)
+    c.mult(mx, my, many_label)
 
 
 def log_estimates():
     """Фрагмент логической модели: объекты, сметы, материалы, поставки."""
-    c = Canvas(820, 460)
+    c = Canvas(880, 520)
     c._owner_ctx('logical1')
 
-    sup = lcard(c, 60, 60, 'suppliers', [('PK', 'id'), ('', 'name'), ('', 'unp'), ('', 'phone')])
-    mat = lcard(c, 300, 60, 'materials',
+    # три колонки и два ряда: все связи идут по прямой, без обходов
+    sup = lcard(c, 60, 80, 'suppliers', [('PK', 'id'), ('', 'name'), ('', 'unp'), ('', 'phone')])
+    mat = lcard(c, 350, 80, 'materials',
                 [('PK', 'id'), ('FK', 'supplier_id'), ('', 'code'), ('', 'price'), ('', 'stock_quantity')])
-    dlv = lcard(c, 580, 60, 'deliveries',
-                [('PK', 'id'), ('FK', 'supplier_id'), ('FK', 'project_id'), ('', 'number'), ('', 'date')])
-    prj = lcard(c, 60, 300, 'projects', [('PK', 'id'), ('', 'code'), ('', 'name'), ('', 'customer')])
-    est = lcard(c, 300, 300, 'estimates',
-                [('PK', 'id'), ('FK', 'project_id'), ('', 'number'), ('', 'date'), ('', 'status')])
-    eit = lcard(c, 580, 300, 'estimate_items',
+    eit = lcard(c, 640, 80, 'estimate_items',
                 [('PK', 'id'), ('FK', 'estimate_id'), ('FK', 'material_id'), ('', 'section'),
                  ('', 'planned_quantity'), ('', 'planned_unit_price')])
+    dlv = lcard(c, 60, 320, 'deliveries',
+                [('PK', 'id'), ('FK', 'supplier_id'), ('FK', 'project_id'), ('', 'number'), ('', 'date')])
+    prj = lcard(c, 350, 320, 'projects', [('PK', 'id'), ('', 'code'), ('', 'name'), ('', 'customer')])
+    est = lcard(c, 640, 320, 'estimates',
+                [('PK', 'id'), ('FK', 'project_id'), ('', 'number'), ('', 'date'), ('', 'status')])
+
+    boxes = [sup, mat, eit, dlv, prj, est]
 
     # suppliers 1 — N materials
-    rel_h(c, card_right(sup), mat[0], 95)
-
-    # suppliers 1 — N deliveries: верхний канал и вход в левую грань
-    elbow(c, [(sup[0] + 40, sup[1]), (sup[0] + 40, 30), (560, 30), (560, 140), (dlv[0], 140)])
-    c.mult(sup[0] + 48, sup[1] - 12, '1')
-    crow(c, (dlv[0], 140), (560, 140))
-    c.mult(dlv[0] - 16, 126, 'N')
-
-    # projects 1 — N deliveries: левый канал и вход в верхнюю грань
-    elbow(c, [(prj[0], 320), (25, 320), (25, 20), (620, 20), (620, dlv[1])])
-    c.mult(prj[0] - 16, 332, '1')
-    crow(c, (620, dlv[1]), (620, 20))
-    c.mult(604, dlv[1] - 12, 'N')
-
-    # projects 1 — N estimates
-    rel_h(c, card_right(prj), est[0], 335)
-    # estimates 1 — N estimate_items
-    rel_h(c, card_right(est), eit[0], 335)
-
+    db_link(c, [(card_right(sup), sup[1] + 55), (mat[0], mat[1] + 55)], boxes, many='end')
     # materials 1 — N estimate_items
-    elbow(c, [(mat[0] + 150, card_bottom(mat)), (mat[0] + 150, 240), (650, 240), (650, eit[1])])
-    c.mult(mat[0] + 158, card_bottom(mat) + 12, '1')
-    crow(c, (650, eit[1]), (650, 240))
-    c.mult(634, eit[1] - 12, 'N')
+    db_link(c, [(card_right(mat), mat[1] + 55), (eit[0], eit[1] + 55)], boxes, many='end')
+    # suppliers 1 — N deliveries
+    db_link(c, [(sup[0] + 55, card_bottom(sup)), (dlv[0] + 55, dlv[1])], boxes, many='end')
+    # projects 1 — N deliveries
+    db_link(c, [(card_right(dlv), dlv[1] + 60), (prj[0], prj[1] + 60)], boxes, many='start')
+    # projects 1 — N estimates
+    db_link(c, [(card_right(prj), prj[1] + 60), (est[0], est[1] + 60)], boxes, many='end')
+    # estimates 1 — N estimate_items
+    db_link(c, [(est[0] + 55, est[1]), (eit[0] + 55, card_bottom(eit))], boxes, many='start')
 
     c.save(os.path.join(OUT, '2-10-er-logical.png'))
     return c
@@ -378,56 +386,48 @@ def log_estimates():
 
 def log_fact():
     """Фрагмент логической модели: акты работ, позиции и списания."""
-    c = Canvas(920, 660)
+    c = Canvas(900, 720)
     c._owner_ctx('logical2')
 
-    prj = lcard(c, 20, 60, 'projects', [('PK', 'id'), ('', 'code'), ('', 'name')])
-    est = lcard(c, 300, 60, 'estimates', [('PK', 'id'), ('FK', 'project_id'), ('', 'number'), ('', 'status')])
-    wco = lcard(c, 580, 60, 'work_completions',
+    prj = lcard(c, 40, 60, 'projects', [('PK', 'id'), ('', 'code'), ('', 'name')])
+    est = lcard(c, 330, 60, 'estimates', [('PK', 'id'), ('FK', 'project_id'), ('', 'number'), ('', 'status')])
+    wco = lcard(c, 620, 60, 'work_completions',
                 [('PK', 'id'), ('FK', 'estimate_id'), ('FK', 'project_id'), ('', 'date'),
                  ('', 'document_number')])
-    mat = lcard(c, 20, 300, 'materials', [('PK', 'id'), ('', 'code'), ('', 'price')])
-    eit = lcard(c, 300, 300, 'estimate_items',
+    mat = lcard(c, 40, 290, 'materials', [('PK', 'id'), ('', 'code'), ('', 'price')])
+    eit = lcard(c, 330, 290, 'estimate_items',
                 [('PK', 'id'), ('FK', 'estimate_id'), ('FK', 'material_id'), ('', 'planned_quantity')])
-    wci = lcard(c, 580, 300, 'work_completion_items',
+    wci = lcard(c, 620, 290, 'work_completion_items',
                 [('PK', 'id'), ('FK', 'work_completion_id'), ('FK', 'estimate_item_id'), ('', 'quantity')])
-    usu = lcard(c, 300, 500, 'material_usages',
+    usu = lcard(c, 321, 520, 'material_usages',
                 [('PK', 'id'), ('FK', 'project_id'), ('FK', 'material_id'), ('FK', 'estimate_item_id'),
-                 ('FK', 'work_completion_id'), ('', 'quantity'), ('', 'date')], w=200)
+                 ('FK', 'work_completion_id'), ('', 'quantity'), ('', 'date')], w=196)
+
+    boxes = [prj, est, wco, mat, eit, wci, usu]
 
     # projects 1 — N estimates
-    rel_h(c, card_right(prj), est[0], 95)
-    # projects 1 — N work_completions (верхний канал)
-    elbow(c, [(prj[0] + 40, prj[1]), (prj[0] + 40, 30), (wco[0] + 130, 30), (wco[0] + 130, wco[1])])
-    c.mult(prj[0] + 48, prj[1] - 12, '1')
-    crow(c, (wco[0] + 130, wco[1]), (wco[0] + 130, 30))
-    c.mult(wco[0] + 114, wco[1] - 12, 'N')
-
+    db_link(c, [(card_right(prj), prj[1] + 50), (est[0], est[1] + 50)], boxes, many='end')
     # estimates 1 — N work_completions
-    rel_h(c, card_right(est), wco[0], 95)
+    db_link(c, [(card_right(est), est[1] + 50), (wco[0], wco[1] + 50)], boxes, many='end')
     # estimates 1 — N estimate_items
-    rel_v(c, card_bottom(est), eit[1], est[0] + 60)
-
+    db_link(c, [(est[0] + 55, card_bottom(est)), (eit[0] + 55, eit[1])], boxes, many='end')
     # materials 1 — N estimate_items
-    rel_h(c, card_right(mat), eit[0], 335)
+    db_link(c, [(card_right(mat), mat[1] + 40), (eit[0], eit[1] + 40)], boxes, many='end')
     # estimate_items 1 — N work_completion_items
-    rel_h(c, card_right(eit), wci[0], 335)
+    db_link(c, [(card_right(eit), eit[1] + 40), (wci[0], wci[1] + 40)], boxes, many='end')
     # work_completions 1 — N work_completion_items
-    rel_v(c, card_bottom(wco), wci[1], wco[0] + 60)
+    db_link(c, [(wco[0] + 55, card_bottom(wco)), (wci[0] + 55, wci[1])], boxes, many='end')
     # estimate_items 1 — N material_usages
-    rel_v(c, card_bottom(eit), usu[1], eit[0] + 120)
-
-    # materials 1 — N material_usages
-    elbow(c, [(mat[0] + 90, card_bottom(mat)), (mat[0] + 90, 450), (275, 450), (275, 540), (usu[0], 540)])
-    c.mult(mat[0] + 98, card_bottom(mat) + 12, '1')
-    crow(c, (usu[0], 540), (275, 540))
-    c.mult(usu[0] - 16, 526, 'N')
-
-    # work_completions 1 — N material_usages (правый обход)
-    elbow(c, [(card_right(wco), 130), (890, 130), (890, 470), (card_right(usu), 470)])
-    c.mult(card_right(wco) + 8, 118, '1')
-    crow(c, (card_right(usu), 470), (890, 470))
-    c.mult(card_right(usu) + 8, 456, 'N')
+    db_link(c, [(430, card_bottom(eit)), (430, usu[1])], boxes, many='end')
+    # materials 1 — N material_usages (левый обход)
+    db_link(c, [(mat[0] + 60, card_bottom(mat)), (mat[0] + 60, 580), (usu[0], 580)],
+            boxes, many='end')
+    # projects 1 — N material_usages (левый внешний канал)
+    db_link(c, [(prj[0], prj[1] + 60), (18, prj[1] + 60), (18, 645), (usu[0], 645)],
+            boxes, many='end')
+    # work_completions 1 — N material_usages (правый внешний канал)
+    db_link(c, [(card_right(wco), wco[1] + 60), (868, wco[1] + 60), (868, 660),
+                (card_right(usu), 660)], boxes, many='end')
 
     c.save(os.path.join(OUT, '2-11-er-logical-fact.png'))
     return c
@@ -604,50 +604,94 @@ def class_box(c, x, y, name, rows, w=220, abstract=False, lh=15, size=11):
     return x, y, w, h
 
 
+def cls_compact(c, x, y, name, member, w=164, h=40):
+    """Компактный блок класса-наследника: имя и одна строка состава."""
+    c.d.rectangle([x * c.s, y * c.s, (x + w) * c.s, (y + h) * c.s],
+                  fill='white', outline='#7a7a7a', width=max(1, int(round(1.1 * c.s))))
+    c.d.rectangle([x * c.s, y * c.s, (x + w) * c.s, (y + 20) * c.s], fill='#f2f2f2',
+                  outline='#7a7a7a', width=max(1, int(round(1.1 * c.s))))
+    c.text(x + 8, y + 10, name, size=10, bold=True, anchor='lm')
+    c.text(x + 8, y + 30, member, size=8.5, anchor='lm')
+    c.nodes.append(('class', x, y, w, h))
+    return x, y, w, h
+
+
+def hierarchy(c, base, children):
+    """Стрелка наследования от основания к шине и стяжки к наследникам."""
+    bx, by, bw, bh = base
+    bus_x = bx - 14
+    top = by + bh + 12
+    c.path([(bx + 14, by + bh), (bx + 14, top), (bus_x, top)], arrow=False)
+    c.hollow_head((bx + 14, by + bh), (bx + 14, top + 1), size=9)
+    last = children[-1][1] + children[-1][3] / 2
+    c.line((bus_x, top), (bus_x, last))
+    for cx, cy, cw, ch in children:
+        mid = cy + ch / 2
+        c.line((bus_x, mid), (cx, mid))
+
+
 def classes():
-    """Схема классов: три иерархии, как в примере из папки doc."""
-    c = Canvas(880, 400)
+    """Схема классов: три иерархии наследования по слоям приложения."""
+    c = Canvas(640, 700)
     c._owner_ctx('classes')
 
-    repo = class_box(c, 16, 30, 'RepositoryBase<T>', [
-        ('section', 'Поля'), ('field', '_context : DbContext'),
-        ('section', 'Методы'), ('method', 'GetAllAsync() : Task<List<T>>'),
-        ('method', 'SaveAsync(entity) : Task')], w=232, abstract=True)
-    erep = class_box(c, 16, 240, 'EstimateRepository', [
-        ('section', 'Методы'), ('method', 'GetArchivedAsync() : Task'),
-        ('method', 'ConfirmAsync(id) : Task'),
-        ('method', 'ArchiveAsync(id, reason) : Task')], w=232)
+    W = 164
+    x1, x2, x3 = 24, 232, 440
+    y0 = 24
 
-    base = class_box(c, 292, 30, 'EntityBase', [
+    repo = class_box(c, x1, y0, 'RepositoryBase<T>', [
+        ('section', 'Поля'), ('field', '_context : DbContext'),
+        ('section', 'Методы'), ('method', 'GetAllAsync()'),
+        ('method', 'SaveAsync(entity)'), ('method', 'DeleteAsync(id)')],
+        w=W, abstract=True, size=10)
+    base = class_box(c, x2, y0, 'EntityBase', [
         ('section', 'Свойства'), ('prop', 'Id : int'),
         ('prop', 'CreatedAt : DateTime'), ('prop', 'UpdatedAt : DateTime'),
-        ('prop', 'RowVersion : int')], w=250, abstract=True)
-    est = class_box(c, 292, 240, 'Estimate', [
-        ('section', 'Поля'), ('field', '_items : List<EstimateItem>'),
-        ('section', 'Свойства'), ('prop', 'Number : string'),
-        ('prop', 'Status : EstimateStatus')], w=250)
-
-    vm = class_box(c, 596, 30, 'ViewModelBase', [
+        ('prop', 'RowVersion : int')], w=W, abstract=True, size=10)
+    vm = class_box(c, x3, y0, 'ViewModelBase', [
         ('section', 'Свойства'), ('prop', 'IsBusy : bool'),
         ('prop', 'StatusMessage : string'),
-        ('section', 'Методы'), ('method', 'RunAsync(work) : Task')], w=264, abstract=True)
-    evm = class_box(c, 596, 240, 'EstimatesViewModel', [
-        ('section', 'Поля'), ('field', '_service : IEstimateService'),
-        ('section', 'Свойства'), ('prop', 'Estimates : List<EstimateRow>'),
-        ('prop', 'SelectedEstimate : EstimateRow')], w=264)
+        ('section', 'Методы'), ('method', 'RunAsync(work)')],
+        w=W, abstract=True, size=10)
 
-    # наследование: EstimateRepository → RepositoryBase<T>
-    x = erep[0] + erep[2] / 2
-    vline(c, x, card_bottom(repo), erep[1])
-    c.hollow_head((x, card_bottom(repo)), (x, erep[1]), size=10)
-    # Estimate → EntityBase
-    x = est[0] + est[2] / 2
-    vline(c, x, card_bottom(base), est[1])
-    c.hollow_head((x, card_bottom(base)), (x, est[1]), size=10)
-    # EstimatesViewModel → ViewModelBase
-    x = evm[0] + evm[2] / 2
-    vline(c, x, card_bottom(vm), evm[1])
-    c.hollow_head((x, card_bottom(vm)), (x, evm[1]), size=10)
+    repos = ['ProjectRepository', 'EstimateRepository', 'MaterialRepository',
+             'SupplierRepository', 'DeliveryRepository', 'UserRepository']
+    repo_members = ['GetByCodeAsync(code)', 'ConfirmAsync(id) : Task',
+                    'GetLowStockAsync()', 'GetWithMaterialsAsync()',
+                    'GetByPeriodAsync(from, to)', 'FindByLoginAsync(login)']
+
+    ents = ['Project', 'Estimate', 'EstimateItem', 'Material', 'Supplier',
+            'Delivery', 'DeliveryItem', 'MaterialUsage', 'User']
+    ent_members = ['Customer : string', 'Status : EstimateStatus',
+                   'PlannedQuantity : decimal', 'StockQuantity : decimal',
+                   'Unp : string', 'Number : string', 'Quantity : decimal',
+                   'Quantity : decimal', 'Role : UserRole']
+
+    vms = ['MainViewModel', 'EstimatesViewModel', 'ArchiveViewModel',
+           'MaterialsViewModel', 'DeliveriesViewModel', 'UsagesViewModel',
+           'DashboardViewModel']
+    vm_members = ['CurrentUser : User', 'Estimates : List<EstimateRow>',
+                  'ArchivedEstimates', 'Materials : List<MaterialRow>',
+                  'Deliveries : List<DeliveryRow>', 'Usages : List<UsageRow>',
+                  'ProjectRows : List<ProjectRow>']
+
+    def column(x, top, names, members):
+        out = []
+        y = top
+        for n, m in zip(names, members):
+            out.append(cls_compact(c, x, y, n, m))
+            y += 50
+        return out
+
+    y_children = max(repo[1] + repo[3], base[1] + base[3], vm[1] + vm[3]) + 60
+
+    rk = column(x1, y_children, repos, repo_members)
+    ek = column(x2, y_children, ents, ent_members)
+    vk = column(x3, y_children, vms, vm_members)
+
+    hierarchy(c, repo, rk)
+    hierarchy(c, base, ek)
+    hierarchy(c, vm, vk)
 
     c.save(os.path.join(OUT, '2-13-classes.png'))
     return c
