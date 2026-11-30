@@ -15,12 +15,14 @@
 '   5) каждый вызов обёрнут обработкой ошибок, в конце выводится число
 '      вызовов и перечень неудавшихся.
 '  Сначала полезно прогнать tools/rose/rose_probe.ebs.
+'  Версия 3: модель берётся из RoseApp.CurrentModel (св-ва ActiveProject
+'  в скриптовом движке нет, оно даёт ошибку 443).
 '====================================================================
 
 Sub Main
-    Dim app, proj, c, model, d, o, dUc, dState, dAct, dDev
+    Dim model, d, o, dUc, dState, dAct, dDev
     Dim rel, tr, s
-    Dim bad
+    Dim bad, okModel
     Dim aAdmin, aPto, aSup, aFore, aAcc
     Dim ucLogin, ucSup, ucMat, ucEst, ucFix, ucArch, ucDeliv, ucBuy, ucAct, ucUse, ucPrint, ucStock, ucDev, ucRep, ucUser, ucItems, ucInWork, ucWriteOff, ucCheck
     Dim sDraft, sReview, sAppr, sWork, sArch
@@ -28,41 +30,24 @@ Sub Main
     Dim b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
 
     bad = 0
+    okModel = 0
     s = ""
     On Error Resume Next
 
-    Set app = RoseApp
-    If Err.Number <> 0 Then
-        MsgBox "RoseApp: " & Err.Number & " " & Err.Description, 16, "СтройКонтроль"
-        Exit Sub
-    End If
+    ' В RoseScript модель возвращает RoseApp.CurrentModel (свойства
+    ' ActiveProject в скриптовом движке нет - отсюда ошибка 443).
+    Set model = RoseApp.CurrentModel
+    If Err.Number = 0 Then okModel = 1
+    If Err.Number <> 0 Then s = s & "CurrentModel: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-
-    Set proj = app.ActiveProject
-    If Err.Number <> 0 Then
-        MsgBox "ActiveProject: " & Err.Number & " " & Err.Description & " - активной модели нет. Откройте File -> New (или File -> Open), щёлкните по окну модели, чтобы оно стало активным, и запустите скрипт снова через Tools -> Scripts -> Run Script. Ошибка 443 означает именно это.", 16, "СтройКонтроль"
-        Exit Sub
+    If okModel = 0 Then
+        Set model = RoseApp.ActiveProject.Models.GetFirst
+        If Err.Number = 0 Then okModel = 1
+        If Err.Number <> 0 Then s = s & "ActiveProject.Models.GetFirst: " & Err.Number & " " & Err.Description & " | "
+        Err.Clear
     End If
-    Err.Clear
-
-    Set c = proj.Models
-    If Err.Number <> 0 Then
-        MsgBox "project.Models: " & Err.Number & " " & Err.Description, 16, "СтройКонтроль"
-        Exit Sub
-    End If
-    Err.Clear
-
-    Set model = c.GetFirst
-    If Err.Number <> 0 Then
-        MsgBox "Models.GetFirst: " & Err.Number & " " & Err.Description, 16, "СтройКонтроль"
-        Exit Sub
-    End If
-    Err.Clear
-    If model Is Nothing Then
-        Set model = c.Item(1)
-    End If
-    If model Is Nothing Then
-        MsgBox "Не удалось получить модель Rose.", 16, "СтройКонтроль"
+    If okModel = 0 Then
+        MsgBox "Модель Rose не получена: " & s & "Откройте File -> New (или File -> Open) и запустите скрипт снова.", 16, "СтройКонтроль"
         Exit Sub
     End If
 
@@ -615,7 +600,7 @@ Sub Main
 
     ' ================= итог =================
     If bad = 0 Then
-        MsgBox "Готово. Вызовов: 265, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
+        MsgBox "Готово (версия 3). Вызовов: 265, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
     Else
         MsgBox "Вызовов: 265, ошибок: " & bad & ". Что не удалось: " & Left(s, 1500), 48, "СтройКонтроль"
     End If
