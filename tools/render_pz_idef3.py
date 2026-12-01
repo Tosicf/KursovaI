@@ -1,12 +1,14 @@
-"""IDEF3 (process flow) для ПЗ «СтройКонтроль».
+"""IDEF3 (process flow) для ПЗ «СтройКонтроль» — одна диаграмма после IDEF0.
 
-Рисует три диаграммы потоков работ в стиле методических примеров из doc/:
-блоки UOB с номером шага в правом нижнем углу, перекрёстки (J) с типом
-«&», «X», «O», стрелки предшествования с подписями потоков.
+Дополняет контекстную диаграмму IDEF0 (рисунок 2.1): раскрывает последовательность
+работ внутри блока A0 «Выполнить функционирование приложения».
+
+Обозначения: UOB — блок поведения с номером шага, сплошные стрелки — связи
+предшествования, штриховые — ссылки на объект (состояние объекта), J — перекрёсток
+(«X» — исключающее или).
 
 Запуск: python3 tools/render_pz_idef3.py
-Результат: docs/pz/img/2-18-idef3-postuplenie.png, 2-19-idef3-akt.png,
-           2-20-idef3-otkloneniya.png
+Результат: docs/pz/img/2-2-idef3-processes.png
 """
 import os
 import sys
@@ -18,174 +20,94 @@ from pzcanvas import Canvas, INK  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'docs', 'pz', 'img')
 
-W_BOX, H_BOX = 176, 56
-COL = (12, 244, 476)
-ROW = (34, 148, 262)
-CW, CH = 680, 400
+CW, CH = 660, 400
+W_BOX, H_BOX = 250, 58
+COL = (24, 380)
+ROW = (36, 158, 280)
 
 
-def uob(c, x, y, num, text, w=W_BOX, h=H_BOX, size=8.4):
-    """Блок поведения (UOB): рамка, нижняя полоса с номером узла и шага."""
+def uob(c, x, y, num, text, w=W_BOX, h=H_BOX, size=8.6):
+    """Блок поведения: рамка, нижняя полоса с номером узла и номером шага."""
     c.rect(x, y, w, h, width=1.3)
-    c.d.line([x * c.s, (y + h - 13) * c.s, (x + w) * c.s, (y + h - 13) * c.s],
+    c.d.line([x * c.s, (y + h - 14) * c.s, (x + w) * c.s, (y + h - 14) * c.s],
              fill=INK, width=max(1, int(round(1.1 * c.s))))
     c.text(x + 6, y + h - 7, '0 ?', size=7.2, anchor='lm')
-    c.text(x + w - 7, y + h - 7, str(num), size=8.6, bold=True, anchor='rm')
-    c.block(x + w / 2, y + (h - 13) / 2 + 1, text, w - 16, size=size, gap=3)
+    c.text(x + w - 8, y + h - 7, str(num), size=9.0, bold=True, anchor='rm')
+    c.block(x + w / 2, y + (h - 14) / 2 + 1, text, w - 20, size=size, gap=3)
 
 
-def junction(c, cx, cy, kind='&', label='', size=18):
+def junction(c, cx, cy, kind='X', label='', size=18):
     c.rect(cx - size / 2, cy - size / 2, size, size, width=1.3, fill='#f0f0f0', node=False)
-    c.text(cx, cy, kind, size=8.0, bold=True)
+    c.text(cx, cy, kind, size=8.2, bold=True)
     if label:
-        c.text(cx, cy + size / 2 + 8, label, size=7.2, bold=True)
+        c.text(cx + size / 2 + 4, cy, label, size=7.2, bold=True, anchor='lm')
 
 
-def link(c, pts, label='', lx=0, ly=-8, size=6.9):
-    c.path(pts, arrow=True, width=1.15)
-    if label:
-        mx = (pts[0][0] + pts[-1][0]) / 2 + lx
-        my = (pts[0][1] + pts[-1][1]) / 2 + ly
-        c.label(mx, my, label, size=size)
+def flow(c, pts, width=1.2, dash=False):
+    c.path(pts, arrow=True, width=width, dash=dash)
 
 
-def frame(name, title_lines, draw):
+def build():
     c = Canvas(CW, CH)
-    c._owner_ctx(name)
-    draw(c)
-    c.text(CW / 2, CH - 14, title_lines, size=7.4)
-    c.save(os.path.join(OUT, name + '.png'))
+    c._owner_ctx('idef3')
+
+    A, B = COL
+    r1, r2, r3 = ROW
+    cxA, cxB = A + W_BOX / 2, B + W_BOX / 2
+
+    uob(c, A, r1, 1, 'Вести справочники объектов,\nматериалов и поставщиков')
+    uob(c, B, r1, 2, 'Составить и утвердить смету\nобъекта')
+    uob(c, B, r2, 3, 'Оформить поступление\nматериалов на склад')
+    uob(c, A, r2, 4, 'Оформить акт работ и списать\nматериалы по смете')
+    uob(c, A, r3, 5, 'Рассчитать отклонения\nплан — факт')
+    uob(c, B, r3, 6, 'Сформировать отчёт\nи выгрузить в XLSX, CSV, PDF')
+
+    # 1 → 2 (справочники)
+    flow(c, [(A + W_BOX, r1 + 22), (B, r1 + 22)])
+    c.label((A + W_BOX + B) / 2, r1 + 12, 'справочники', size=7.2)
+
+    # 2 → 3 с перекрёстком «X»: смета утверждена / возврат на доработку
+    jy = r1 + H_BOX + 27
+    junction(c, cxB, jy, 'X', 'J1')
+    flow(c, [(cxB, r1 + H_BOX), (cxB, jy - 9)])
+    flow(c, [(cxB, jy + 9), (cxB, r2)])
+    c.text(cxB + 16, r2 - 10, 'смета утверждена', size=7.0, anchor='lm')
+    c.path([(cxB + 9, jy), (636, jy), (636, r1 + 22), (B + W_BOX, r1 + 22)], arrow=True, width=1.2)
+    c.text(632, jy - 13, 'смета отклонена', size=7.0, anchor='rm')
+
+    # 3 → 4 (поступление на склад)
+    flow(c, [(B, r2 + 22), (A + W_BOX, r2 + 22)])
+    c.label((A + W_BOX + B) / 2, r2 + 12, 'приход на склад', size=7.2)
+
+    # 4 → 5 (факт по акту)
+    flow(c, [(cxA, r2 + H_BOX), (cxA, r3)])
+    c.text(cxA + 12, r3 - 12, 'факт по акту', size=7.0, anchor='lm')
+
+    # 5 → 6 (отклонения)
+    flow(c, [(A + W_BOX, r3 + 22), (B, r3 + 22)])
+    c.label((A + W_BOX + B) / 2, r3 + 12, 'отклонения', size=7.2)
+
+    # штриховая ссылка на объект: утверждённая смета нужна блоку 4
+    c.path([(B + 60, r1 + H_BOX), (B + 60, r1 + H_BOX + 14), (A + 150, r1 + H_BOX + 14),
+            (A + 150, r2)], arrow=True, dash=True, width=1.1)
+    c.text(A + 158, r1 + H_BOX + 22, 'утверждённая смета', size=6.9, anchor='lm')
+
+    # штриховая ссылка: после акта обновлены остатки и факт
+    c.path([(A + 200, r2 + H_BOX), (A + 200, r2 + H_BOX + 20), (cxB, r2 + H_BOX + 20),
+            (cxB, r3)], arrow=True, dash=True, width=1.1)
+    c.text(A + 208, r2 + H_BOX + 28, 'остатки и факт обновлены', size=6.9, anchor='lm')
+
+    c.text(CW / 2, CH - 16,
+           'Обозначения: 1–6 — блоки поведения (UOB);  сплошные стрелки — связи предшествования;\n'
+           'штриховые — ссылки на объект;  J1 — перекрёсток «исключающее или» (X)',
+           size=7.4)
+    c.save(os.path.join(OUT, '2-2-idef3-processes.png'))
     issues = c.check()
-    print(f'{name}: пересечений {len(issues)}')
-    for i in issues[:6]:
+    print('2-2-idef3-processes: пересечений', len(issues))
+    for i in issues[:8]:
         print('   !', i)
     return c
 
 
-def p(x, y):
-    return (x, y)
-
-
-def top_center(i):
-    return COL[i] + W_BOX / 2
-
-
-# ---------------------------------------------------------------------
-# 1. Оформление поступления материалов
-# ---------------------------------------------------------------------
-def postuplenie():
-    def draw(c):
-        b = {}
-        b[1] = uob(c, COL[0], ROW[0], 1, 'Открыть раздел «Поступления»')
-        b[2] = uob(c, COL[1], ROW[0], 2, 'Выбрать поставщика, объект и дату')
-        b[3] = uob(c, COL[2], ROW[0], 3, 'Добавить строки: материал,\nколичество, цена')
-        b[4] = uob(c, COL[2], ROW[1], 4, 'Рассчитать сумму и НДС документа')
-        b[5] = uob(c, COL[1], ROW[1], 5, 'Проверить номер и остаток')
-        b[6] = uob(c, COL[0], ROW[1], 6, 'Провести документ')
-        b[7] = uob(c, COL[0], ROW[2], 7, 'Пересчитать остаток и запас')
-        b[8] = uob(c, COL[1], ROW[2], 8, 'Записать документ в журнал')
-
-        link(c, [(COL[0] + W_BOX, ROW[0] + 24), p(COL[1], ROW[0] + 24)],
-             'Форма')
-        link(c, [(COL[1] + W_BOX, ROW[0] + 24), p(COL[2], ROW[0] + 24)],
-             'Выбор')
-        link(c, [(top_center(2), ROW[0] + H_BOX), p(top_center(2), ROW[1])],
-             '', 0, 0)
-        c.text(top_center(2) + 8, ROW[0] + H_BOX + 16, 'Строки добавлены', size=7.0, anchor='lm')
-        link(c, [(COL[2], ROW[1] + 24), p(COL[1] + W_BOX, ROW[1] + 24)],
-             'Суммы')
-        link(c, [(COL[1], ROW[1] + 24), p(COL[0] + W_BOX, ROW[1] + 24)],
-             'Номер')
-        link(c, [(top_center(0), ROW[1] + H_BOX), p(top_center(0), ROW[2])],
-             '', 0, 0)
-        c.text(top_center(0) + 8, ROW[1] + H_BOX + 16, 'Проведён', size=7.0, anchor='lm')
-        link(c, [(COL[0] + W_BOX, ROW[2] + 24), p(COL[1], ROW[2] + 24)],
-             'Остатки')
-
-        # XOR-перекрёсток: дубликат номера — возврат к вводу строк
-        junction(c, COL[1] + W_BOX / 2, ROW[1] + H_BOX + 30, 'X', 'J1')
-        link(c, [(top_center(1), ROW[1] + H_BOX), p(top_center(1), ROW[1] + H_BOX + 22)])
-        c.path([(top_center(1) + 7, ROW[1] + H_BOX + 30), (COL[2] + W_BOX + 18, ROW[1] + H_BOX + 30),
-                (COL[2] + W_BOX + 18, ROW[0] + 48), (COL[2] + W_BOX, ROW[0] + 48)], arrow=True, width=1.15)
-        c.text(COL[2] + W_BOX / 2 - 10, ROW[1] - 24, 'Номер занят — исправить', size=6.9)
-
-    return frame('2-18-idef3-postuplenie',
-                 'Обозначения: 1–8 — блоки поведения (UOB),  J — перекрёсток, '
-                 'стрелки — связи предшествования', draw)
-
-
-# ---------------------------------------------------------------------
-# 2. Оформление акта выполненных работ
-# ---------------------------------------------------------------------
-def akt():
-    def draw(c):
-        uob(c, COL[0], ROW[0], 1, 'Открыть смету и нажать «Акт работ»')
-        uob(c, COL[1], ROW[0], 2, 'Создать акт: номер АВР-гг-NNNN')
-        uob(c, COL[2], ROW[0], 3, 'Добавить строки работ\nс фактическим объёмом')
-        uob(c, COL[2], ROW[1], 4, 'Указать материалы к списанию')
-        uob(c, COL[1], ROW[1], 5, 'Проверить остаток материала')
-        uob(c, COL[0], ROW[1], 6, 'Провести акт')
-        uob(c, COL[0], ROW[2], 7, 'Списать материалы со склада')
-        uob(c, COL[1], ROW[2], 8, 'Пересчитать факт по смете')
-
-        link(c, [(COL[0] + W_BOX, ROW[0] + 24), p(COL[1], ROW[0] + 24)], 'Смета')
-        link(c, [(COL[1] + W_BOX, ROW[0] + 24), p(COL[2], ROW[0] + 24)], 'Номер')
-        link(c, [(top_center(2), ROW[0] + H_BOX), p(top_center(2), ROW[1])], '', 0, 0)
-        c.text(top_center(2) - 8, ROW[0] + H_BOX + 16, 'Работы внесены', size=7.0, anchor='rm')
-        link(c, [(COL[2], ROW[1] + 24), p(COL[1] + W_BOX, ROW[1] + 24)], '', 0, 0)
-        link(c, [(COL[1], ROW[1] + 24), p(COL[0] + W_BOX, ROW[1] + 24)], '', 0, 0)
-        link(c, [(top_center(0), ROW[1] + H_BOX), p(top_center(0), ROW[2])], '', 0, 0)
-        c.text(top_center(0) + 8, ROW[1] + H_BOX + 16, 'Акт проведён', size=7.0, anchor='lm')
-        link(c, [(COL[0] + W_BOX, ROW[2] + 24), p(COL[1], ROW[2] + 24)], 'Факт')
-
-        # XOR-перекрёсток на связи «материалы → проверка остатка»:
-        # если остатка не хватает, поток возвращается к выбору материалов
-        jx = COL[1] + W_BOX + (COL[2] - COL[1] - W_BOX) / 2
-        junction(c, jx, ROW[1] + 24, 'X', 'J1')
-        c.text(jx - 4, ROW[1] - 8, 'Материалы', size=6.9)
-        c.path([(jx, ROW[1] + 31), (jx, ROW[1] + H_BOX + 14),
-                (top_center(2), ROW[1] + H_BOX + 14), (top_center(2), ROW[1] + H_BOX)], arrow=True, width=1.15)
-        c.text(top_center(2) + 8, ROW[1] + H_BOX + 8, 'Недостаточно', size=6.9, anchor='lm')
-
-    return frame('2-19-idef3-akt',
-                 'Обозначения: 1–8 — блоки поведения (UOB),  J1 — перекрёсток «исключающее или» (X), '
-                 'стрелки — связи предшествования', draw)
-
-
-# ---------------------------------------------------------------------
-# 3. Анализ отклонений и отчёт
-# ---------------------------------------------------------------------
-def otkloneniya():
-    def draw(c):
-        b = {}
-        b[1] = uob(c, COL[0], ROW[0], 1, 'Выбрать объект и период')
-        b[2] = uob(c, COL[2], ROW[0], 2, 'Собрать план по сметам')
-        b[3] = uob(c, COL[2], ROW[1], 3, 'Собрать факт по актам работ')
-        b[4] = uob(c, COL[1], ROW[1], 4, 'Рассчитать отклонения количества,\nцены и стоимости')
-        b[5] = uob(c, COL[0], ROW[1], 5, 'Сравнить с порогами 5 % и 10 %')
-        b[6] = uob(c, COL[0], ROW[2], 6, 'Выделить позиции «внимание»\nи «критично»')
-        b[7] = uob(c, COL[1], ROW[2], 7, 'Сформировать отчёт по объекту')
-        b[8] = uob(c, COL[2], ROW[2], 8, 'Выгрузить XLSX, CSV или PDF')
-
-        # план собирается по выбранному периоду
-        c.path([(COL[0] + W_BOX, ROW[0] + 28), (COL[1] + W_BOX, ROW[0] + 28),
-                (COL[1] + W_BOX, ROW[0] - 12), (COL[2] + W_BOX / 2, ROW[0] - 12),
-                (COL[2] + W_BOX / 2, ROW[0])], arrow=True, width=1.15)
-        c.label((COL[1] + W_BOX + COL[2] + W_BOX / 2) / 2, ROW[0] - 20, 'Период и объект', size=6.9)
-        link(c, [(top_center(2), ROW[0] + H_BOX), p(top_center(2), ROW[1])], '', 0, 0)
-        c.text(top_center(2) + 6, ROW[0] + H_BOX + 16, 'План', size=7.2, anchor='lm')
-        link(c, [(COL[2], ROW[1] + 24), p(COL[1] + W_BOX, ROW[1] + 24)], 'Факт')
-        link(c, [(COL[1], ROW[1] + 24), p(COL[0] + W_BOX, ROW[1] + 24)], 'Отклонения')
-        link(c, [(top_center(0), ROW[1] + H_BOX), p(top_center(0), ROW[2])], '', 0, 0)
-        c.text(top_center(0) + 8, ROW[1] + H_BOX + 16, 'Порог превышен', size=7.0, anchor='lm')
-        link(c, [(COL[0] + W_BOX, ROW[2] + 24), p(COL[1], ROW[2] + 24)], 'Позиции')
-        link(c, [(COL[1] + W_BOX, ROW[2] + 24), p(COL[2], ROW[2] + 24)], 'Отчёт')
-
-    return frame('2-20-idef3-otkloneniya',
-                 'Обозначения: 1–8 — блоки поведения (UOB),  стрелки — связи предшествования', draw)
-
-
 if __name__ == '__main__':
-    postuplenie()
-    akt()
-    otkloneniya()
+    build()
