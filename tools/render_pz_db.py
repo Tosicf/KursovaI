@@ -738,8 +738,8 @@ ROW_H = 24
 HEAD_H = 38
 
 
-def pcard(c, x, y, title, rows, w=CARD_W, lh=ROW_H, size=9.6, head=HEAD_H):
-    """Компактная карточка физической модели: ключ, поле, тип, признак NULL."""
+def pcard(c, x, y, title, rows, w=CARD_W, lh=ROW_H, size=9.6, head=HEAD_H, types=True):
+    """Компактная карточка: ключ, поле, тип, признак NULL (в логической — только ключи)."""
     h = head + len(rows) * lh + 8
     c.d.rectangle([x * c.s, y * c.s, (x + w) * c.s, (y + h) * c.s],
                   fill='white', outline=INK, width=max(1, int(round(1.3 * c.s))))
@@ -753,8 +753,9 @@ def pcard(c, x, y, title, rows, w=CARD_W, lh=ROW_H, size=9.6, head=HEAD_H):
                      fill='#e2e2e2', width=max(1, int(round(0.7 * c.s))))
         if key:
             c.text(x + 7, ry, key, size=7.2, bold=True, anchor='lm', fill='#8a6d00')
-        t = typ + ('' if null is False else '  ∅')
-        c.text(x + w - 7, ry, t, size=8.2, anchor='rm', fill='#3a3a3a')
+        if types:
+            t = typ + ('' if null is False else '  ∅')
+            c.text(x + w - 7, ry, t, size=8.2, anchor='rm', fill='#3a3a3a')
         c.text(x + 30, ry, name, size=size, anchor='lm')
         if key == 'PK':
             tw = c.tw(name, size)
@@ -955,6 +956,28 @@ SCHEMA = {
         ('', 'IsActive', 'bit', False)],
 }
 
+def _keys_only(rows):
+    """Из полного описания таблицы — только столбцы ключей (для логической модели)."""
+    return [(key, name, '', False) for (key, name, typ, null) in rows if key]
+
+
+SCHEMA_KEYS = {name: _keys_only(rows) for name, rows in SCHEMA.items()}
+
+# логическая модель: плотная сетка — на страницу А4 в альбомной ориентации
+PLACE_LOG = {
+    'suppliers': (50, 60),
+    'materials': (390, 60),
+    'work_completions': (730, 60),
+    'users': (1070, 60),
+    'projects': (50, 360),
+    'estimates': (390, 360),
+    'estimate_items': (730, 360),
+    'work_completion_items': (1070, 360),
+    'deliveries': (50, 660),
+    'delivery_items': (390, 660),
+    'material_usages': (730, 660),
+}
+
 LINKS = [
     # (потомок, столбец-внешний ключ, родитель)
     ('materials', 'SupplierId', 'suppliers'),
@@ -993,22 +1016,29 @@ PLACE = {
 }
 
 
-def db_full():
-    """Полная физическая модель: все таблицы и все внешние ключи.
+def db_full(source='phys'):
+    """Полная модель: все таблицы и все внешние ключи.
+
+    source='phys' — физическая модель (типы данных, «Разреш. NULL»),
+    source='log'  — логическая модель (только ключи и кратности 1 : N).
 
     Линии прокладываются по сетке (A*): каждая следующая идёт только по
     свободным клеткам, поэтому линии не пересекают ни карточки, ни друг друга.
     Концы линий подключены ровно к строкам ключей: «воронья лапка» — к строке
     внешнего ключа потомка, подпись «1» — к строке Id родителя.
     """
-    c = Canvas(2200, 1180)
+    logical = source == 'log'
+    schema = SCHEMA_KEYS if logical else SCHEMA
+    place = PLACE_LOG          # плотная сетка 4 × 3 — на альбомный лист А4
+    cw, ch = 1500, 1010
+    c = Canvas(cw, ch)
     c._owner_ctx('full')
 
     cards = {}
-    for name, (x, y) in PLACE.items():
-        cards[name] = pcard(c, x, y, name, SCHEMA[name])
+    for name, (x, y) in place.items():
+        cards[name] = pcard(c, x, y, name, schema[name], types=not logical)
 
-    router = Router(2200, 1180)
+    router = Router(cw, ch)
     for box in cards.values():
         router.block_rect(*box, pad=8)
     router.build_near()
@@ -1018,8 +1048,8 @@ def db_full():
     links = list(LINKS)
 
     def dist(ln):
-        return (abs(PLACE[ln[0]][0] - PLACE[ln[2]][0])
-                + abs(PLACE[ln[0]][1] - PLACE[ln[2]][1]))
+        return (abs(place[ln[0]][0] - place[ln[2]][0])
+                + abs(place[ln[0]][1] - place[ln[2]][1]))
     # сначала «веер» связей, входящих в «Списания», затем местные связи
     order = ([ln for ln in sorted(links, key=dist) if ln[0] == 'material_usages']
              + [ln for ln in sorted(links, key=dist) if ln[0] != 'material_usages'])
@@ -1032,9 +1062,9 @@ def db_full():
     net_rows = []
     slot = {}          # (карточка, строка, сторона) → сколько портов уже занято
     for child, col, parent in order:
-        ci = [r[1] for r in SCHEMA[child]].index(col)
-        cside = 'left' if PLACE[parent][0] < PLACE[child][0] else 'right'
-        pside = 'left' if PLACE[child][0] < PLACE[parent][0] else 'right'
+        ci = [r[1] for r in schema[child]].index(col)
+        cside = 'left' if place[parent][0] < place[child][0] else 'right'
+        pside = 'left' if place[child][0] < place[parent][0] else 'right'
         ck = slot.get((child, ci, cside), 0)
         pk = slot.get((parent, 0, pside), 0)
         slot[(child, ci, cside)] = ck + 1
@@ -1073,7 +1103,7 @@ def db_full():
     import random
     import time as _time
 
-    W, H = 2200, 1180
+    W, H = cw, ch
 
     def attempt(seed, deadline):
         rnd = random.Random(seed)
@@ -1277,11 +1307,17 @@ def db_full():
                         c.line((p0[0], ya), (p0[0], yb), width=1.3)
 
     # ---- легенда (в нижнем поле листа, вне схемы)
-    for k, line in enumerate([
-            'PK — первичный ключ,  FK — внешний ключ;  ∅ (в правом столбце) — «Разреш. NULL»: '
-            'NULL допустим;  без ∅ — NOT NULL',
-            'Стрелка указывает на родительскую таблицу: линия выходит из строки внешнего ключа '
-            'и входит в строку Id родителя']):
+    if logical:
+        legend = ['PK — первичный ключ (подчёркнут),  FK — внешний ключ;  '
+                  '1 — одна запись-родитель, N — много записей-потомков',
+                  'Линия выходит из строки внешнего ключа дочерней таблицы и входит в '
+                  'строку Id родительской таблицы']
+    else:
+        legend = ['PK — первичный ключ,  FK — внешний ключ;  ∅ (в правом столбце) — «Разреш. NULL»: '
+                  'NULL допустим;  без ∅ — NOT NULL',
+                  'Стрелка указывает на родительскую таблицу: линия выходит из строки внешнего '
+                  'ключа и входит в строку Id родителя']
+    for k, line in enumerate(legend):
         c.d.text((120, c.h * c.s - 96 + k * 44), line, font=c.font(7.6), fill=INK)
 
     for net in nets:
@@ -1289,6 +1325,13 @@ def db_full():
             continue
         bx, by = net['b']
         d = -1 if net['pside'] == 'left' else 1
+        if logical:
+            # кратности: N у дочерней таблицы, 1 у родительской
+            c.text(bx + d * 9, by - 9, '1', size=8.6, bold=True, anchor='mm')
+            ax, ay = net['a']
+            dc = -1 if net['cside'] == 'left' else 1
+            c.text(ax + dc * 9, ay - 9, 'N', size=8.6, bold=True, anchor='mm')
+            continue
         for ddy in (-4.0, 0.0, 4.0):
             c.d.line([(bx * c.s, by * c.s),
                       ((bx + d * 7) * c.s, (by + ddy) * c.s)],
@@ -1297,5 +1340,5 @@ def db_full():
     print('проложено:', placed, 'из', len(net_rows), '| разрывов:', sum(len(v) for v in gaps.values()),
           '| нет:', [(n['child'], n['col'], n['parent']) for n in failed])
 
-    c.save(os.path.join(OUT, 'db-full.png'))
+    c.save(os.path.join(OUT, 'pril-g-logical.png' if logical else 'db-full.png'))
     return c
