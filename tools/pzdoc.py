@@ -410,6 +410,31 @@ class PZ:
         for el in (begin, instr, sep, hint, end):
             run._r.append(el)
 
+    # ------------------------------------------------------- ориентация листа
+    def landscape(self, margin_cm=1.5):
+        """Новый раздел на альбомном листе: схемы во всю ширину страницы."""
+        from docx.enum.section import WD_ORIENT, WD_SECTION
+        sec = self.doc.add_section(WD_SECTION.NEW_PAGE)
+        w, h = sec.page_width, sec.page_height
+        if w < h:
+            sec.page_width, sec.page_height = h, w
+        sec.orientation = WD_ORIENT.LANDSCAPE
+        sec.left_margin = sec.right_margin = Cm(margin_cm)
+        sec.top_margin = sec.bottom_margin = Cm(1.5)
+        return sec
+
+    def portrait(self):
+        """Возврат к книжной ориентации после альбомной вставки."""
+        from docx.enum.section import WD_ORIENT, WD_SECTION
+        sec = self.doc.add_section(WD_SECTION.NEW_PAGE)
+        w, h = sec.page_width, sec.page_height
+        if w > h:
+            sec.page_width, sec.page_height = h, w
+        sec.orientation = WD_ORIENT.PORTRAIT
+        sec.left_margin, sec.right_margin = Cm(3), Cm(1.5)
+        sec.top_margin, sec.bottom_margin = Cm(2), Cm(2)
+        return sec
+
     def page_break(self):
         self.doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
