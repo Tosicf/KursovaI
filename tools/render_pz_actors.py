@@ -17,86 +17,59 @@ from pzcanvas import Canvas, INK  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'docs', 'pz', 'img')
 
-CW, CH = 640, 580
-BOX_X, BOX_Y, BOX_W, BOX_H = 195, 100, 260, 420
-MOD_X, MOD_W, MOD_H = 210, 230, 46
+CW, CH = 800, 566
+BOX_X, BOX_Y, BOX_W, BOX_H = 280, 86, 250, 420
+MOD_X, MOD_W, MOD_H = 296, 218, 50
+BUS = 258                     # вертикаль администратора слева
+LANE = 660                    # колонка актёров справа
 
-# порядок модулей сверху вниз подобран под актёров (интервалы не пересекаются)
+# модули сверху вниз: подпись модуля и роли, которые в нём работают
 MODULES = [
-    ('Склад и закупки', 160),
-    ('Акты работ и списания', 238),
-    ('Отклонения и отчёты', 316),
-    ('Сметы и план работ', 394),
-    ('Администрирование', 472),
+    ('Сметы и план работ', 'инженер ПТО', 156),
+    ('Склад и закупки', 'снабженец, прораб', 234),
+    ('Акты работ и списания', 'прораб, инженер ПТО', 312),
+    ('Отклонения и отчёты', 'бухгалтер, инженер ПТО', 390),
+    ('Администрирование', 'администратор', 468),
 ]
-Y = {name: y for name, y in MODULES}
 
-LEFT = MOD_X                      # левая граница блоков модулей
-RIGHT = MOD_X + MOD_W             # правая граница блоков модулей
-HAND_L = 18                       # смещение руки от центра головы
-
-
-def connector(c, start, end, width=1.3):
-    """Линия со стрелкой; короткий вынос от фигуры рисуется без регистрации."""
-    sx, sy = start
-    ex, ey = end
-    dx, dy = ex - sx, ey - sy
-    ln = (dx * dx + dy * dy) ** 0.5
-    stub = 12.0
-    mx, my = sx + dx / ln * stub, sy + dy / ln * stub
-    c.d.line([sx * c.s, sy * c.s, mx * c.s, my * c.s],
-             fill=INK, width=max(1, int(round(width * c.s))))
-    c.line((mx, my), end, width=width)
-    c.head((mx, my), end)
+RIGHT_ACTORS = [
+    ('Инженер ПТО', 156, 'Сметы и план работ'),
+    ('Снабженец', 234, 'Склад и закупки'),
+    ('Прораб', 312, 'Акты работ и списания'),
+    ('Бухгалтер', 390, 'Отклонения и отчёты'),
+]
 
 
-def actor_left(c, cx, cy, name):
-    """Актёр слева от рамки; подпись — под фигурой."""
-    c.actor(cx, cy, '', label_side='none')
-    c.text(cx, cy + 70, name, size=9.6, bold=True)
-    return (cx + 16, cy + HAND_L)
-
-
-def actor_right(c, cx, cy, name):
-    c.actor(cx, cy, '', label_side='none')
-    c.text(cx, cy + 70, name, size=9.6, bold=True)
-    return (cx - 16, cy + HAND_L)
+def arrow(c, start, end, width=1.3):
+    c.line(start, end, width=width)
+    c.head(start, end)
 
 
 def build():
     c = Canvas(CW, CH)
     c._owner_ctx('actors')
 
-    # рамка системы (не узел: линии актёров входят в неё) и модули
+    # рамка системы и модули
     c.rect(BOX_X, BOX_Y, BOX_W, BOX_H, radius=8, width=1.5, node=False)
-    c.text(BOX_X + BOX_W / 2, BOX_Y + 22, 'Система «СтройКонтроль»', size=10.5, bold=True)
-    for name, cy in MODULES:
+    c.text(BOX_X + BOX_W / 2, BOX_Y + 22, 'Система «СтройКонтроль»', size=11, bold=True)
+    for name, roles, cy in MODULES:
         c.rect(MOD_X, cy - MOD_H / 2, MOD_W, MOD_H, radius=6, width=1.1)
-        c.block(MOD_X + MOD_W / 2, cy, name, MOD_W - 20, size=9.2)
+        c.text(MOD_X + MOD_W / 2, cy - 9, name, size=10, bold=True)
+        c.text(MOD_X + MOD_W / 2, cy + 11, roles, size=8.6)
 
-    # администратор — сверху, ко всей системе
-    c.actor(BOX_X + BOX_W / 2, 12, '', label_side='none')
-    c.text(BOX_X + BOX_W / 2 + 24, 32, 'Администратор', size=9.6, bold=True, anchor='lm')
-    c.line((BOX_X + BOX_W / 2, 66), (BOX_X + BOX_W / 2, BOX_Y), width=1.4)
-    c.head((BOX_X + BOX_W / 2, 66), (BOX_X + BOX_W / 2, BOX_Y))
-    c.text(BOX_X + BOX_W / 2 + 8, 86, 'полный доступ', size=7.8, anchor='lm')
+    # администратор — слева, связан со всеми модулями
+    c.actor(90, 268, '', label_side='none')
+    c.text(90, 344, 'Администратор', size=10, bold=True)
+    c.line((104, 286), (BUS, 286))
+    c.line((BUS, MODULES[0][2]), (BUS, MODULES[-1][2]))
+    for name, roles, cy in MODULES:
+        arrow(c, (BUS, cy), (MOD_X - 2, cy))
 
-    # левая сторона
-    #   снабженец → склад; прораб → склад + акты; бухгалтер → акты + отклонения
-    hs = actor_left(c, 58, 130, 'Снабженец')
-    hp = actor_left(c, 58, 225, 'Прораб')
-    hb = actor_left(c, 58, 320, 'Бухгалтер')
-
-    connector(c, hs, (LEFT, Y['Склад и закупки'] - 7))
-    connector(c, hp, (LEFT, Y['Склад и закупки'] + 7))
-    connector(c, hp, (LEFT, Y['Акты работ и списания'] - 7))
-    connector(c, hb, (LEFT, Y['Акты работ и списания'] + 7))
-    connector(c, hb, (LEFT, Y['Отклонения и отчёты']))
-
-    # правая сторона: инженер ПТО → сметы, акты, отклонения
-    hi = actor_right(c, 582, 298, 'Инженер ПТО')
-    for t in ('Сметы и план работ', 'Акты работ и списания', 'Отклонения и отчёты'):
-        connector(c, hi, (RIGHT, Y[t]))
+    # остальные роли — справа, каждая к своему модулю
+    for name, cy, target in RIGHT_ACTORS:
+        c.actor(LANE, cy - 18, '', label_side='none')
+        c.text(LANE + 26, cy, name, size=10, bold=True, anchor='lm')
+        arrow(c, (LANE - 16, cy), (MOD_X + MOD_W + 2, cy))
 
     c.save(os.path.join(OUT, '02-actors.png'))
     issues = c.check()

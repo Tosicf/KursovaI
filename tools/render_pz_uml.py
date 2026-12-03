@@ -249,7 +249,15 @@ def fig_19():
     return c
 
 
-FIGURES = [('2-18-sostoyaniya.png', fig_18), ('2-19-akt.png', fig_19)]
+# рисунок 2.19 перерисован (единые «Начало»/«Конец», один конечный узел)
+from render_fixes import activity_akt as _rf_akt  # noqa: E402
+
+
+def fig_19_new():
+    return _rf_akt()
+
+
+FIGURES = [('2-18-sostoyaniya.png', fig_18), ('2-19-akt.png', fig_19_new)]
 
 
 if __name__ == '__main__':
