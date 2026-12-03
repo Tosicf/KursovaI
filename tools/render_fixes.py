@@ -33,6 +33,8 @@ def hlab(c, x, y, s):
 
 
 def done(c, name):
+    # все схемы этого модуля — блок-схемы: нумеруем блоки, терминаторы пропускаем
+    c.number_blocks()
     c.save(os.path.join(OUT, name))
     print(name, '-', len(c.check()), 'замечаний')
     for i in c.issues[:8]:

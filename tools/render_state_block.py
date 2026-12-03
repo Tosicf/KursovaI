@@ -59,6 +59,8 @@ def main():
     c.shape('rect', 630, 120, 156, 66, 'Удаление сметы\nтолько черновик', size=11)
     c.path([(630, 153), (630, 496), (X + 84, 496)])
 
+    # блоки нумеруются сверху вниз и слева направо, «Начало»/«Конец» — без номера
+    c.number_blocks()
     path = c.save(os.path.join(OUT, '2-18-sostoyaniya.png'))
     issues = c.check()
     print('2-18-sostoyaniya.png —', len(issues), 'замечаний')

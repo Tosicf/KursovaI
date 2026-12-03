@@ -26,8 +26,16 @@ FS = 14        # подписи в блоках
 SM = 12        # подписи на стрелках
 CANVASES = []
 
+# Блок-схемы: блоки нумеруются сверху вниз и слева направо (ГОСТ 19.701-90),
+# «Начало» и «Конец» не нумеруются.
+FLOW_FIGURES = ('03-activity-delivery.png', '04-activity-deviation.png',
+                '12-algo-calc.png', '13-algo-delete.png', '14-algo-auth.png',
+                '15-algo-add-user.png', '16-algo-estimate.png', '2-19-akt.png')
+
 
 def _done(c, name):
+    if name in FLOW_FIGURES:
+        c.number_blocks()
     path = c.save(os.path.join(OUT, name))
     CANVASES.append((name, c))
     return c
