@@ -138,6 +138,9 @@ def split_table(tbl, num, break_row):
     set_caption(trows[0], f'Продолжение таблицы {num}')
     drop_tbl_header(trows[0])
     add_keep_next(trows[0])
+    # шапку тоже «приклеиваем» к первой строке данных: иначе при нехватке места
+    # подпись «Продолжение таблицы N.N» может остаться внизу предыдущей страницы
+    add_keep_next(trows[1])
 
     spacer = spacer_paragraph()
     tbl.addnext(spacer)
