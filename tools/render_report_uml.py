@@ -737,42 +737,60 @@ def fig_08():
 #  Рисунок 9. Состояния: жизненный цикл сметы
 # =====================================================================
 def fig_09():
-    c = Canvas(680, 780, scale=3)
-    W, H = 190, 56
-    y0 = 120
-    names = ['Черновик', 'Утверждена', 'В работе', 'Архив']
+    """Жизненный цикл сметы в оформлении «Исправленной курсовой»:
+    нумерованные блоки статусов, терминаторы «Начало»/«Конец»,
+    боковая ветвь удаления и возврат на доработку."""
+    c = Canvas(1500, 1160, scale=3)
+    W, H = 520, 96
+    X = 700
+
+    states = [
+        ('1', 'Статус «Черновик»\nправка состава и сумм, удаление', 200),
+        ('2', 'Статус «На проверке»\nпроверка полноты позиций', 380),
+        ('3', 'Статус «Утверждена»\nсостав и суммы зафиксированы', 560),
+        ('4', 'Статус «В работе»\nфакт собирается по актам', 740),
+        ('5', 'Статус «Архив»\nтолько просмотр и отчёты', 920),
+    ]
+
     boxes = {}
-    for i, n in enumerate(names):
-        cy = y0 + i * 160
-        c.rect(220 - W / 2, cy - H / 2, W, H, radius=11)
-        c.text(220, cy, n, size=FONT)
-        boxes[n] = (220, cy, W, H)
+    for num, text, cy in states:
+        c.rect(X - W / 2, cy - H / 2, W, H)
+        c.text(X, cy - 11, text.split('\n')[0], size=FONT)
+        c.text(X, cy + 13, text.split('\n')[1], size=FONT)
+        c.text(X - W / 2 - 14, cy - H / 2 + 2, num, size=FONT, anchor='rm')
+        boxes[num] = (X, cy, W, H)
 
-    start_dot(c, 220, 50)
-    c.line((220, 56), (220, boxes['Черновик'][1] - H / 2), width=1.2)
-    c.head((220, 60), (220, boxes['Черновик'][1] - H / 2))
+    top = c.shape('term', X, 100, 300, 56, 'Начало', size=FONT)
+    bottom = c.shape('term', X, 1055, 300, 56, 'Конец', size=FONT)
 
-    labels = ['подтвердить [есть позиции]', 'передать в работу', 'архивировать']
-    for i, n in enumerate(names[:-1]):
-        p, q = clip_between(boxes[n], boxes[names[i + 1]])
-        c.path([p, q], arrow=True, width=1.2)
-        c.text(232, (p[1] + q[1]) / 2, labels[i], size=FONT - 1, anchor='lm')
+    c.path([(X, 128), (X, 152)], arrow=True, width=1.2)
 
-    # возврат на доработку по левой стороне
-    c.path([(220 - W / 2, boxes['Утверждена'][1]), (70, boxes['Утверждена'][1]),
-            (70, boxes['Черновик'][1]), (220 - W / 2, boxes['Черновик'][1])],
-           arrow=True, width=1.2)
-    c.text(78, (boxes['Черновик'][1] + boxes['Утверждена'][1]) / 2, 'вернуть',
-           size=FONT - 1, anchor='lm')
-    c.text(78, (boxes['Черновик'][1] + boxes['Утверждена'][1]) / 2 + 16, 'на доработку',
-           size=FONT - 1, anchor='lm')
+    labels = [('отправить на проверку', '1', '2'), ('утвердить', '2', '3'),
+              ('в работу', '3', '4'), ('в архив', '4', '5')]
+    for text, a, b in labels:
+        ya = boxes[a][1] + H / 2
+        yb = boxes[b][1] - H / 2
+        c.path([(X, ya), (X, yb)], arrow=True, width=1.2)
+        c.text(X + 14, (ya + yb) / 2, text, size=FONT - 1, anchor='lm')
 
-    end_dot(c, 470, boxes['Архив'][1])
-    c.line((220 + W / 2, boxes['Архив'][1]), (462, boxes['Архив'][1]), width=1.2)
-    c.head((400, boxes['Архив'][1]), (462, boxes['Архив'][1]))
+    c.path([(X, 968), (X, 1027)], arrow=True, width=1.2)
 
-    c.text(340, 740, 'Состояния соответствуют перечислению EstimateStatus; '
-                     'переходы разрешены ролям с правом CanEditEstimates', size=FONT - 1)
+    # возврат на доработку: слева от блоков 1 и 2
+    y1, y2 = boxes['1'][1], boxes['2'][1]
+    c.path([(X - W / 2, y2), (270, y2), (270, y1), (X - W / 2, y1)], arrow=True, width=1.2)
+    c.text(352, (y1 + y2) / 2, 'вернуть', size=FONT - 1)
+    c.text(352, (y1 + y2) / 2 + 18, 'на доработку', size=FONT - 1)
+
+    # удаление черновика: боковая ветвь справа
+    SX, SY, SW, SH = 1250, 200, 400, 96
+    c.rect(SX - SW / 2, SY - SH / 2, SW, SH)
+    c.text(SX, SY - 11, 'Удаление сметы', size=FONT)
+    c.text(SX, SY + 13, 'только черновик', size=FONT)
+    c.text(SX - SW / 2 - 14, SY - SH / 2 + 2, '6', size=FONT, anchor='rm')
+    c.path([(X + W / 2, SY), (SX - SW / 2, SY)], arrow=True, width=1.2)
+    c.text((X + W / 2 + SX - SW / 2) / 2, SY - 16, 'удалить', size=FONT - 1)
+    c.path([(SX, SY + SH / 2), (SX, 1055), (X + 150, 1055)], arrow=True, width=1.2)
+
     check(c, 'рис. 9')
     c.save(os.path.join(OUT, '10-state-estimate.png'))
     print('ok 9')
