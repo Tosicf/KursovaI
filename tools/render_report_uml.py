@@ -201,95 +201,156 @@ def check(c, name):
 
 
 # =====================================================================
+#  Оформление «как в Исправленной курсовой»: серые шапки классов,
+#  иконки полей/свойств и методов, дерево наследования с полой стрелкой
+# =====================================================================
+IK_HDR = '#ededed'
+
+
+def ik_icon(c, x, y, kind):
+    """Иконка члена класса: □ — поле/свойство, ◇ — метод."""
+    if kind == 'method':
+        c.d.polygon([(x * c.s, y * c.s), ((x + 6) * c.s, (y - 4.5) * c.s),
+                     ((x + 12) * c.s, y * c.s), ((x + 6) * c.s, (y + 4.5) * c.s)],
+                    outline=INK, width=max(1, int(round(1.0 * c.s))))
+    else:
+        c.d.rectangle([x * c.s, (y - 4.5) * c.s, (x + 9) * c.s, (y + 4.5) * c.s],
+                      outline=INK, width=max(1, int(round(1.0 * c.s))))
+
+
+def ik_box(c, x, y, w, name, kind=None, sections=(), size=12, name_size=13):
+    """Класс в стиле «Исправленной курсовой»: серая шапка, секции с иконками."""
+    head = 16 + 20 + (18 if kind else 0)
+    body = 0
+    for title, items in sections:
+        body += (20 if title else 6) + len(items) * 18
+    h = head + body + 10
+
+    c.rect(x, y, w, h, node=True, width=1.2)
+    c.d.rectangle([(x + 1.5) * c.s, (y + 1.5) * c.s, (x + w - 1.5) * c.s, (y + head) * c.s],
+                  fill=IK_HDR)
+
+    def hline(yy, width=1.0):
+        c.d.line([x * c.s, yy * c.s, (x + w) * c.s, yy * c.s], fill=INK,
+                 width=max(1, int(round(width * c.s))))
+
+    c.text(x + 12, y + 16, name, size=name_size, bold=True, anchor='lm')
+    yy = y + 16
+    if kind:
+        c.text(x + 12, y + 36, kind, size=size - 1, anchor='lm')
+        yy = y + 40
+    hline(head)
+
+    yy += 16
+    for title, items in sections:
+        if title:
+            c.d.rectangle([(x + 1.5) * c.s, (yy - 12) * c.s, (x + w - 1.5) * c.s,
+                           (yy + 4) * c.s], fill=IK_HDR)
+            c.text(x + 12, yy - 4, title, size=size - 1, anchor='lm')
+            hline(yy + 4)
+            yy += 24
+        else:
+            yy += 2
+        for item in items:
+            ik_icon(c, x + 14, yy, 'method' if '(' in item else 'field')
+            c.text(x + 32, yy, item, size=size - 1, anchor='lm')
+            yy += 18
+    # рамку повторяем поверх заливок, чтобы шапка не «съедала» границы
+    c.d.rectangle([x * c.s, y * c.s, (x + w) * c.s, (y + h) * c.s],
+                  outline=INK, width=max(1, int(round(1.2 * c.s))))
+    return (x, y, w, h)
+
+
+def ik_tree(c, parent, children):
+    """Дерево наследования: полая стрелка у предка и общий ствол слева."""
+    px, py, pw, ph = parent
+    sx = px + 24
+    c.hollow_head((sx, py + ph + 16), (sx, py + ph), size=11)
+    last = children[-1]
+    c.line((sx, py + ph), (sx, last[1] + 13), width=1.2)
+    for ch in children:
+        cy = ch[1] + 13
+        c.line((sx, cy), (ch[0], cy), width=1.2)
+
+
+# =====================================================================
 #  Рисунок 1. Диаграмма вариантов использования
 # =====================================================================
 def fig_01():
-    c = Canvas(1000, 1200, scale=3)
-    X_UC = 620
-    RY, RX = 33, 112
+    """Варианты использования: лучи-шины от актёров, нумерация ВИ-n."""
+    c = Canvas(1440, 1260, scale=3)
+    RX, RY = 240, 32
+    XC, XR, RX_R = 720, 1220, 150
+    TRUNK = 420
 
-    uc = {
-        'auth':    (X_UC, 128, 'Авторизация в системе'),
-        'rights':  (X_UC, 214, 'Проверка прав доступа'),
-        'catalog': (X_UC, 322, 'Ведение справочников'),
-        'est':     (X_UC, 406, 'Работа со сметами'),
-        'users':   (X_UC, 500, 'Управление сотрудниками'),
-        'conn':    (X_UC, 584, 'Настройка подключения'),
-        'deliv':   (X_UC, 678, 'Оформление поступлений'),
-        'stock':   (X_UC, 764, 'Контроль остатков'),
-        'usage':   (X_UC, 850, 'Оформление списаний'),
-        'devi':    (X_UC, 940, 'Анализ отклонений'),
-    }
-    EXPORT = (X_UC, 1030)
-
-    # граница системы
-    c.rect(330, 66, 660, 1010, dash=True, node=False, width=1.3)
-    c.text(342, 84, 'СтройКонтроль', size=FONT, bold=True, anchor='lm')
-
-    # обобщённый актёр и дерево обобщений (общий ствол — линии не пересекаются)
-    actor(c, 120, 80, '', size=FONT)
-    c.text(112, 58, 'Сотрудник', size=FONT, bold=True, anchor='rm')
-    c.line((120, 152), (120, 1022), width=1.1)
-    c.hollow_head((120, 172), (120, 152), size=14)
-
-    actors = [
-        ('Инженер ПТО', 322),
-        ('Администратор', 440),
-        ('Снабженец', 650),
-        ('Прораб', 820),
-        ('Бухгалтер', 985),
+    rows = [
+        ('ВИ-1. Войти в систему', 150),
+        ('ВИ-2. Вести справочники', 235),
+        ('ВИ-3. Управлять сотрудниками', 320),
+        ('ВИ-4. Настроить подключение к БД', 405),
+        ('ВИ-5. Вести смету и позиции', 490),
+        ('ВИ-6. Утвердить смету', 575),
+        ('ВИ-7. Анализировать отклонения', 660),
+        ('ВИ-8. Оформить поступление', 745),
+        ('ВИ-9. Смотреть остатки и дефицит', 830),
+        ('ВИ-10. Оформить списание', 915),
+        ('ВИ-11. Смотреть сметы и отклонения', 1050),
     ]
-    boxes = {}
-    for name, y in actors:
-        boxes[name] = actor(c, 230, y, name, size=FONT)
-        c.line((120, y + 26), (214, y + 26), width=1.1)
+    Y = {t.split('.')[0]: y for t, y in rows}
 
-    assoc = {
-        'Инженер ПТО': ['catalog', 'est'],
-        'Администратор': ['est', 'users', 'conn'],
-        'Снабженец': ['deliv', 'stock'],
-        'Прораб': ['stock', 'usage'],
-        'Бухгалтер': ['devi'],
-    }
-    for name, keys in assoc.items():
-        acx, acy = 230, boxes[name][1] + 6
-        for k in keys:
-            cx, cy, _ = uc[k]
-            p = rect_pt(acx, acy, 40, 96, cx, cy)
-            q = ellipse_pt(cx, cy, RX, RY, acx, acy)
-            c.path([p, q], arrow=True, width=1.2)
+    c.rect(360, 70, 1040, 1080, node=False, width=1.3)
+    c.text(880, 92, 'СтройКонтроль', size=FONT + 2, bold=True)
 
-    # «Пользователь» — Авторизация
-    p = (128, 118)
-    q = ellipse_pt(X_UC, 128, RX, RY, 128, 118)
-    c.path([p, q], arrow=True, width=1.2)
+    # --- обобщение актёров: «Сотрудник» и общий ствол
+    c.actor(120, 60, '', size=FONT)
+    c.text(144, 80, 'Сотрудник', size=FONT, bold=True, anchor='lm')
+    c.hollow_head((120, 134), (120, 118), size=11)
 
-    for key, (cx, cy, text) in uc.items():
-        usecase(c, cx, cy, text, rx=RX, ry=RY)
-    c.ellipse(EXPORT[0], EXPORT[1], 112, RY, 'Экспорт отчёта', size=FONT)
+    roles = [
+        ('Администратор', 320, ['ВИ-2', 'ВИ-3', 'ВИ-4']),
+        ('Инженер ПТО', 575, ['ВИ-5', 'ВИ-6', 'ВИ-7']),
+        ('Снабженец', 787, ['ВИ-8', 'ВИ-9']),
+        ('Прораб', 915, ['ВИ-10']),
+        ('Бухгалтер', 1050, ['ВИ-11']),
+    ]
 
-    # include: Авторизация → Проверка прав доступа
-    c.path([(X_UC, 128 + RY), (X_UC, 214 - RY)], arrow=True, dash=True, width=1.2)
-    c.text(X_UC + 10, 176, '«include»', size=FONT - 1, anchor='lm')
+    c.line((120, 134), (120, 1050), width=1.1)
+    c.line((120, 150), (XC - RX, 150), width=1.2)          # Сотрудник → ВИ-1
 
-    # extend: Экспорт отчёта → Анализ отклонений
-    c.path([(X_UC, 940 + RY), (X_UC, EXPORT[1] - RY)], arrow=True, dash=True, width=1.2)
-    c.text(X_UC + 12, 985, '«extend»', size=FONT - 1, anchor='lm')
+    for name, yc, keys in roles:
+        c.actor(290, yc - 18, '', size=FONT)
+        c.text(290, yc + 76, name, size=FONT, bold=True)
+        c.line((120, yc), (272, yc), width=1.1)             # обобщение
+        c.line((306, yc), (TRUNK, yc), width=1.2)           # луч к шине
+        ys = [Y[k] for k in keys]
+        c.line((TRUNK, min(ys)), (TRUNK, max(ys)), width=1.2)
+        for y in ys:
+            c.path([(TRUNK, y), (XC - RX, y)], arrow=True, width=1.2)
 
-    # Бухгалтер — экспорт отчёта
-    p = rect_pt(230, boxes['Бухгалтер'][1] + 6, 40, 96, EXPORT[0], EXPORT[1])
-    q = ellipse_pt(EXPORT[0], EXPORT[1], 112, RY, 230, boxes['Бухгалтер'][1] + 6)
-    c.path([p, q], arrow=True, width=1.2)
+    # --- включения и расширение (правый столбец)
+    inc = [
+        ('ВИ-1', 'Проверить права доступа'),
+        ('ВИ-5', 'Рассчитать минимальный запас'),
+        ('ВИ-10', 'Проверить остаток материала'),
+    ]
+    for key, text in inc:
+        y = Y[key]
+        c.path([(XC + RX, y), (XR - RX_R, y)], arrow=True, dash=True, width=1.2)
+        c.text((XC + RX + XR - RX_R) / 2, y - 11, '«include»', size=FONT - 2)
 
-    c.text(510, 1118, 'Рамка с пунктиром — граница системы; «Сотрудник» — обобщённый (абстрактный) актёр,',
-           size=FONT - 1)
-    c.text(510, 1140, 'его наследуют пять ролей: инженер ПТО, администратор, снабженец, прораб, бухгалтер',
-           size=FONT - 1)
+    y_ext = Y['ВИ-11']
+    c.path([(XR - RX_R, y_ext), (XC + RX, y_ext)], arrow=True, dash=True, width=1.2)
+    c.text((XC + RX + XR - RX_R) / 2, y_ext - 11, '«extend»', size=FONT - 2)
+
+    for text, y in rows:
+        c.ellipse(XC, y, RX, RY, text, size=FONT)
+    for key, text in inc:
+        c.ellipse(XR, Y[key], RX_R, 30, text, size=FONT - 1)
+    c.ellipse(XR, y_ext, RX_R, 30, 'ВИ-12. Экспортировать отчёт', size=FONT - 1)
+
     check(c, 'рис. 1')
     c.save(os.path.join(OUT, '01-use-case.png'))
     print('ok 1')
-
-
 
 
 # =====================================================================
@@ -583,37 +644,55 @@ def pair_links(c, a, b, sep=11):
 #  Рисунок 7. Классы проектирования: шаблоны Repository, MVVM, Strategy
 # =====================================================================
 def fig_07():
-    c = Canvas(1120, 860, scale=3)
-    view = uml_class(c, 430, 40, 230, 'EstimatesView', [], ['+ LoadAsync()', '+ SaveAsync()'],
-                     'boundary')
-    vm = uml_class(c, 420, 200, 250, 'EstimatesViewModel', [], ['+ SaveCommand', '+ Total : decimal'],
-                   'control')
-    irepo = uml_class(c, 120, 380, 250, 'IEstimateRepository', [], ['+ GetAllWithItemsAsync()',
-                                                                  '+ SaveItemAsync(item)'],
-                      'interface')
-    istock = uml_class(c, 700, 380, 250, 'IMinStockService', [], ['+ BuildSuggestionsAsync(id)'],
-                       'interface')
-    repo = uml_class(c, 120, 580, 250, 'EstimateRepository', ['- _context : AppDbContext'],
-                     ['+ GetAllWithItemsAsync()', '+ SaveItemAsync(item)'])
-    stock = uml_class(c, 700, 580, 250, 'MinStockService', ['- _repository : ...'],
-                      ['+ BuildSuggestionsAsync(id)'])
-    est = uml_class(c, 430, 700, 240, 'Estimate', ['- Number : string', '- Status : EstimateStatus',
-                                                   '- Items : List<EstimateItem>'], [])
+    """Классы проектирования: три дерева наследования (репозитории,
+    сущности, модели представления) в оформлении «Исправленной курсовой»."""
+    c = Canvas(1310, 800, scale=3)
+    XA, XB, XC_ = 30, 490, 950
+    W, WCH = 330, 290
 
-    link(c, view, vm)
-    dashed_link(c, vm, irepo, '«use»', at=0.5, off=-14)
-    dashed_link(c, vm, istock, '«use»', at=0.5, off=-14)
-    # обобщение: реализации интерфейсов
-    for impl, iface in ((repo, irepo), (stock, istock)):
-        p, q = clip_between(impl, iface)
-        c.path([p, (q[0], q[1])], arrow=False, width=1.2)
-        c.hollow_head(p, q, size=12)
-    link(c, repo, est, label='«create»', at=0.5, off=-12, size=FONT - 1)
-    link(c, vm, est, dash=True, label='«use»', at=0.5, off=-12, size=FONT - 1, head=None)
+    repo = ik_box(c, XA, 30, W, 'RepositoryBase<TEntity>', 'Абстрактный класс',
+                  [('Поля', ['Factory : IDbContextFactory']),
+                   ('Методы', ['GetAllAsync()', 'GetByIdAsync(id)', 'AddAsync(entity)',
+                               'UpdateAsync(entity)', 'DeleteAsync(id)'])])
+    kids_a = [('ProjectRepository', 'GetByCodeAsync(code)'),
+              ('EstimateRepository', 'ConfirmAsync(id)'),
+              ('MaterialRepository', 'GetLowStockAsync()'),
+              ('SupplierRepository', 'GetWithMaterialsAsync()'),
+              ('DeliveryRepository', 'GetByPeriodAsync(from, to)'),
+              ('UserRepository', 'FindByLoginAsync(login)')]
+    boxes_a = []
+    for i, (nm, member) in enumerate(kids_a):
+        boxes_a.append(ik_box(c, XA + 40, 290 + i * 70, WCH, nm, None, [(None, [member])]))
+    ik_tree(c, repo, boxes_a)
 
-    c.text(560, 820, 'Шаблоны: MVVM (представление — модель представления — модель), '
-                     '«Репозиторий» (IEstimateRepository), «Стратегия» (экспорт отчётов)',
-           size=FONT - 1)
+    ent = ik_box(c, XB, 30, W, 'EntityBase', 'Абстрактный класс',
+                 [('Свойства', ['Id : int', 'RowVersion : int', 'CreatedAt : DateTime',
+                                'UpdatedAt : DateTime?'])])
+    kids_b = [('Project', 'Customer : string'),
+              ('Estimate', 'Status : EstimateStatus'),
+              ('EstimateItem', 'PlannedQuantity : decimal'),
+              ('Material', 'StockQuantity : decimal'),
+              ('Delivery', 'Number : string'),
+              ('User', 'Role : UserRole')]
+    boxes_b = []
+    for i, (nm, member) in enumerate(kids_b):
+        boxes_b.append(ik_box(c, XB + 40, 270 + i * 70, WCH, nm, None, [(None, [member])]))
+    ik_tree(c, ent, boxes_b)
+
+    vm = ik_box(c, XC_, 30, W, 'ViewModelBase', 'Абстрактный класс',
+                [('Свойства', ['IsBusy : bool', 'ErrorMessage : string', 'Title : string']),
+                 ('Методы', ['LoadAsync()', 'ExecuteAsync(action)'])])
+    kids_c = [('MainViewModel', 'CurrentUser : User'),
+              ('EstimatesViewModel', 'Estimates : List<EstimateRow>'),
+              ('MaterialsViewModel', 'Materials : List<MaterialRow>'),
+              ('DeliveriesViewModel', 'Deliveries : List<DeliveryRow>'),
+              ('DeviationsViewModel', 'Rows : List<DeviationRow>'),
+              ('LoginViewModel', 'Login : string')]
+    boxes_c = []
+    for i, (nm, member) in enumerate(kids_c):
+        boxes_c.append(ik_box(c, XC_ + 40, 290 + i * 70, WCH, nm, None, [(None, [member])]))
+    ik_tree(c, vm, boxes_c)
+
     check(c, 'рис. 7')
     c.save(os.path.join(OUT, '11-classes-design.png'))
     print('ok 7')
