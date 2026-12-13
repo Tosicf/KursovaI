@@ -513,6 +513,12 @@ def collab_link(c, a, b, labels, dash=False):
             c.text(x, y - 12, text, size=FONT - 1)
 
 
+def msg2(c, x, y, main, gloss, anchor='mm', size=FONT - 1, gsize=FONT - 2):
+    """Подпись сообщения кооперации: обозначение и перевод в скобках."""
+    c.text(x, y - 10, main, size=size, anchor=anchor)
+    c.text(x, y + 11, gloss, size=gsize, anchor=anchor, italic=True)
+
+
 # =====================================================================
 #  Рисунок 4. Кооперация: вход в систему
 # =====================================================================
@@ -532,31 +538,31 @@ def fig_04():
 
     # 1: логин и пароль
     c.path([(140, 200), (470, 200)], arrow=True, width=1.2)
-    c.text(305, 186, '1: логин и пароль', size=FONT - 1)
+    msg2(c, 305, 200, '1: логин и пароль', '(ввод учётных данных)')
 
     # 2: LoginCommand
     c.path([(620, 235), (620, 365)], arrow=True, width=1.2)
-    c.text(632, 300, '2: LoginCommand', size=FONT - 1, anchor='lm')
+    msg2(c, 632, 300, '2: LoginCommand', '(команда входа)', anchor='lm')
 
     # 3: SignInAsync()
     c.path([(770, 400), (930, 400)], arrow=True, width=1.2)
-    c.text(850, 386, '3: SignInAsync()', size=FONT - 1)
+    msg2(c, 850, 400, '3: SignInAsync()', '(проверка пароля)')
 
     # 4: FindByLoginAsync() и возврат «учётная запись»
     c.path([(1092, 435), (1092, 585)], arrow=True, width=1.2)
-    c.text(1104, 496, '4: FindByLoginAsync()', size=FONT - 1, anchor='lm')
+    msg2(c, 1104, 496, '4: FindByLoginAsync()', '(поиск по логину)', anchor='lm')
     c.path([(1066, 585), (1066, 437)], arrow=True, dash=True, width=1.2)
     c.text(1054, 545, '«учётная запись»', size=FONT - 2, anchor='rm')
 
     # 5: SELECT dbo.users и возврат «строка пользователя»
     c.path([(1092, 655), (1092, 805)], arrow=True, width=1.2)
-    c.text(1104, 730, '5: SELECT dbo.users', size=FONT - 1, anchor='lm')
+    msg2(c, 1104, 730, '5: SELECT dbo.users', '(выборка учётных записей)', anchor='lm')
     c.path([(1066, 805), (1066, 657)], arrow=True, dash=True, width=1.2)
     c.text(1054, 700, '«строка пользователя»', size=FONT - 2, anchor='rm')
 
     # 6: SignIn(user) и возврат «права роли»
     c.path([(620, 435), (620, 585)], arrow=True, width=1.2)
-    c.text(632, 510, '6: SignIn(user)', size=FONT - 1, anchor='lm')
+    msg2(c, 632, 510, '6: SignIn(user)', '(открытие сессии)', anchor='lm')
     c.path([(594, 585), (594, 437)], arrow=True, dash=True, width=1.2)
     c.text(582, 548, '«права роли»', size=FONT - 2, anchor='rm')
 
@@ -587,38 +593,40 @@ def fig_05():
 
     # 1: «Сформировать»
     c.path([(140, 200), (470, 200)], arrow=True, width=1.2)
-    c.text(305, 186, '1: «Сформировать»', size=FONT - 1)
+    msg2(c, 305, 200, '1: «Сформировать»', '(команда пользователя)')
 
     # 2: команда построения отчёта
     c.path([(620, 235), (620, 365)], arrow=True, width=1.2)
-    c.text(632, 300, '2: BuildReportCommand', size=FONT - 1, anchor='lm')
+    msg2(c, 632, 300, '2: BuildReportCommand', '(команда построения)', anchor='lm')
 
     # 3: BuildReportAsync()
     c.path([(770, 400), (930, 400)], arrow=True, width=1.2)
-    c.text(850, 386, '3: BuildReportAsync()', size=FONT - 1)
+    msg2(c, 850, 400, '3: BuildReportAsync()', '(построение отчёта)')
 
     # 4: запросы плана и факта
     c.path([(1092, 435), (1092, 585)], arrow=True, width=1.2)
-    c.text(1104, 487, '4: GetPlanAsync(),', size=FONT - 2, anchor='lm')
-    c.text(1104, 505, 'GetFactAsync()', size=FONT - 2, anchor='lm')
+    c.text(1104, 480, '4: GetPlanAsync(),', size=FONT - 2, anchor='lm')
+    c.text(1104, 496, 'GetFactAsync()', size=FONT - 2, anchor='lm')
+    c.text(1104, 512, '(запросы плана и факта)', size=FONT - 2, anchor='lm', italic=True)
     c.path([(1066, 585), (1066, 437)], arrow=True, dash=True, width=1.2)
     c.text(1054, 545, '«план и факт»', size=FONT - 2, anchor='rm')
 
     # 5: выборка смет и списаний из базы
     c.path([(1092, 655), (1092, 805)], arrow=True, width=1.2)
-    c.text(1104, 730, '5: SELECT смет и списаний', size=FONT - 1, anchor='lm')
+    msg2(c, 1104, 730, '5: SELECT смет и списаний', '(выборка из базы)', anchor='lm')
     c.path([(1066, 805), (1066, 657)], arrow=True, dash=True, width=1.2)
     c.text(1054, 700, '«строки выборки»', size=FONT - 2, anchor='rm')
 
     # 6: CreateRow() и возврат строки отчёта
     c.path([(470, 400), (330, 400)], arrow=True, width=1.2)
-    c.text(400, 386, '6: CreateRow()', size=FONT - 1)
+    c.text(400, 371, '6: CreateRow()', size=FONT - 1)
+    c.text(400, 389, '(расчёт строки)', size=FONT - 2, italic=True)
     c.path([(330, 414), (468, 414)], arrow=True, dash=True, width=1.2)
     c.text(400, 432, '«строка отчёта»', size=FONT - 2)
 
     # 7: Export(rows) — от модели представления к экспортёру
     c.path([(500, 435), (500, 520), (180, 520), (180, 585)], arrow=True, width=1.2)
-    c.text(340, 506, '7: Export(rows)', size=FONT - 1)
+    msg2(c, 340, 520, '7: Export(rows)', '(сохранение файла)')
 
     c.text(680, 915, 'Расчёт отклонений вынесен в статический калькулятор, поэтому '
                      'формула покрыта модульными тестами', size=FONT - 1)
@@ -876,6 +884,7 @@ def fig_10():
 
     c.text(350, 866, 'Ветвь «нет» возвращает пользователя к вводу количества; '
                      'документ не сохраняется', size=FONT - 1)
+    c.number_blocks(size=FONT - 1, dx=8, dy=4)
     check(c, 'рис. 10')
     c.save(os.path.join(OUT, '04-activity-usage.png'))
     print('ok 10')
@@ -922,6 +931,7 @@ def fig_11():
 
     c.text(350, 1026, 'Смету можно изменить только в состоянии «Черновик»; '
                       'утверждённая смета доступна только для просмотра', size=FONT - 1)
+    c.number_blocks(size=FONT - 1, dx=8, dy=4)
     check(c, 'рис. 11')
     c.save(os.path.join(OUT, '05-activity-estimate.png'))
     print('ok 11')
