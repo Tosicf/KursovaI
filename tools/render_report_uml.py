@@ -517,30 +517,50 @@ def collab_link(c, a, b, labels, dash=False):
 #  Рисунок 4. Кооперация: вход в систему
 # =====================================================================
 def fig_04():
-    c = Canvas(1220, 660, scale=3)
-    actor(c, 55, 130, 'Пользователь', size=FONT)
-    win = collab(c, 235, 120, 'окно входа\n: LoginWindow')
-    vm = collab(c, 545, 120, 'модель входа\n: LoginViewModel', w=196)
-    auth = collab(c, 890, 120, 'сервис доступа\n: AuthService', w=196)
-    sess = collab(c, 545, 360, 'сервис сессии\n: SessionService', w=196)
-    repo = collab(c, 890, 360, 'репозиторий\n: UserRepository', w=196)
-    db = collab(c, 890, 570, 'база данных\n: SQL Server', w=196)
+    """Кооперация «вход в систему»: сетка объектов, ортогональные связи,
+    нумерованные сообщения, возвраты — пунктиром рядом с вызовом."""
+    c = Canvas(1360, 920, scale=3)
+    W, H = 300, 70
 
-    collab_link(c, (55, 156, 40, 96), win, [])
-    c.text(148, 176, '1: логин и пароль', size=FONT - 1)
-    collab_link(c, win, vm, [])
-    edge_label(c, win, vm, '2: LoginCommand', t=0.5, off=16)
-    collab_link(c, vm, auth, [])
-    edge_label(c, vm, auth, '3: SignInAsync()', t=0.5, off=18)
-    edge_label(c, vm, auth, '7: результат', t=0.5, off=38)
-    collab_link(c, auth, repo, [])
-    edge_label(c, auth, repo, '4: FindByLoginAsync()', t=0.5, off=16)
-    collab_link(c, vm, sess, [])
-    edge_label(c, vm, sess, '6: SignIn(user)', t=0.5, off=16)
-    collab_link(c, repo, db, [])
-    edge_label(c, repo, db, '5: SELECT dbo.users', t=0.5, off=16)
+    a = actor(c, 120, 174, 'Пользователь', size=FONT)
+    win = collab(c, 620, 200, 'окно входа\n: LoginWindow', w=W, h=H)
+    vm = collab(c, 620, 400, 'модель входа\n: LoginViewModel', w=W, h=H)
+    auth = collab(c, 1080, 400, 'сервис доступа\n: AuthService', w=W, h=H)
+    repo = collab(c, 1080, 620, 'репозиторий\n: UserRepository', w=W, h=H)
+    db = collab(c, 1080, 840, 'база данных\n: SQL Server', w=W, h=H)
+    sess = collab(c, 620, 620, 'сервис сессии\n: SessionService', w=W, h=H)
 
-    c.text(610, 625, 'Номер сообщения задаёт порядок обмена; стрелка направлена получателю',
+    # 1: логин и пароль
+    c.path([(140, 200), (470, 200)], arrow=True, width=1.2)
+    c.text(305, 186, '1: логин и пароль', size=FONT - 1)
+
+    # 2: LoginCommand
+    c.path([(620, 235), (620, 365)], arrow=True, width=1.2)
+    c.text(632, 300, '2: LoginCommand', size=FONT - 1, anchor='lm')
+
+    # 3: SignInAsync()
+    c.path([(770, 400), (930, 400)], arrow=True, width=1.2)
+    c.text(850, 386, '3: SignInAsync()', size=FONT - 1)
+
+    # 4: FindByLoginAsync() и возврат «учётная запись»
+    c.path([(1092, 435), (1092, 585)], arrow=True, width=1.2)
+    c.text(1104, 496, '4: FindByLoginAsync()', size=FONT - 1, anchor='lm')
+    c.path([(1066, 585), (1066, 437)], arrow=True, dash=True, width=1.2)
+    c.text(1054, 545, '«учётная запись»', size=FONT - 2, anchor='rm')
+
+    # 5: SELECT dbo.users и возврат «строка пользователя»
+    c.path([(1092, 655), (1092, 805)], arrow=True, width=1.2)
+    c.text(1104, 730, '5: SELECT dbo.users', size=FONT - 1, anchor='lm')
+    c.path([(1066, 805), (1066, 657)], arrow=True, dash=True, width=1.2)
+    c.text(1054, 700, '«строка пользователя»', size=FONT - 2, anchor='rm')
+
+    # 6: SignIn(user) и возврат «права роли»
+    c.path([(620, 435), (620, 585)], arrow=True, width=1.2)
+    c.text(632, 510, '6: SignIn(user)', size=FONT - 1, anchor='lm')
+    c.path([(594, 585), (594, 437)], arrow=True, dash=True, width=1.2)
+    c.text(582, 548, '«права роли»', size=FONT - 2, anchor='rm')
+
+    c.text(680, 895, 'Номер сообщения задаёт порядок обмена; возвраты показаны пунктиром',
            size=FONT - 1)
     check(c, 'рис. 4')
     c.save(os.path.join(OUT, '08-cooperation-login.png'))
@@ -551,31 +571,56 @@ def fig_04():
 #  Рисунок 5. Кооперация: отчёт об отклонениях
 # =====================================================================
 def fig_05():
-    c = Canvas(1220, 720, scale=3)
-    actor(c, 55, 210, 'Пользователь', size=FONT)
-    view = collab(c, 250, 200, 'раздел\n«Отклонения»', w=170)
-    vm = collab(c, 560, 200, 'модель раздела\n: DeviationsViewModel', w=230)
-    service = collab(c, 900, 200, 'сервис анализа\n: DeviationService', w=210)
-    db = collab(c, 900, 430, 'база данных\n: SQL Server', w=196)
-    calc = collab(c, 560, 430, 'калькулятор\n: DeviationCalculator', w=230)
-    exp = collab(c, 250, 520, 'экспортёр\n: XlsxReportExporter', w=200)
+    """Кооперация «отчёт об отклонениях»: те же правила — сетка, ортогональные
+    связи, нумерация по порядку обмена."""
+    c = Canvas(1360, 940, scale=3)
+    W, H = 300, 70
 
-    collab_link(c, (55, 236, 40, 96), view, [])
-    c.text(122, 258, '1: «Сформировать»', size=FONT - 1)
-    collab_link(c, view, vm, [])
-    edge_label(c, view, vm, '2: команда', t=0.5, off=16)
-    collab_link(c, vm, service, [])
-    edge_label(c, vm, service, '3: BuildReportAsync()', t=0.5, off=18)
-    edge_label(c, vm, service, '7: DeviationReport', t=0.5, off=38)
-    collab_link(c, service, db, [])
-    edge_label(c, service, db, '4: SELECT', t=0.35, off=16)
-    edge_label(c, service, db, '5: строки', t=0.65, off=16)
-    collab_link(c, service, calc, [])
-    c.text(520, 380, '6: CreateRow()', size=FONT - 1)
-    collab_link(c, vm, exp, [])
-    c.text(330, 380, '8: Export(rows)', size=FONT - 1)
+    actor(c, 120, 174, 'Пользователь', size=FONT)
+    view = collab(c, 620, 200, 'раздел «Отклонения»\n: DeviationsView', w=W, h=H)
+    vm = collab(c, 620, 400, 'модель раздела\n: DeviationsViewModel', w=W, h=H)
+    service = collab(c, 1080, 400, 'сервис анализа\n: DeviationService', w=W, h=H)
+    repo = collab(c, 1080, 620, 'репозиторий\n: EstimateRepository', w=W, h=H)
+    db = collab(c, 1080, 840, 'база данных\n: SQL Server', w=W, h=H)
+    calc = collab(c, 180, 400, 'калькулятор\n: DeviationCalculator', w=W, h=H)
+    exp = collab(c, 180, 620, 'экспортёр\n: XlsxReportExporter', w=W, h=H)
 
-    c.text(610, 690, 'Расчёт отклонений вынесен в статический калькулятор, поэтому '
+    # 1: «Сформировать»
+    c.path([(140, 200), (470, 200)], arrow=True, width=1.2)
+    c.text(305, 186, '1: «Сформировать»', size=FONT - 1)
+
+    # 2: команда построения отчёта
+    c.path([(620, 235), (620, 365)], arrow=True, width=1.2)
+    c.text(632, 300, '2: BuildReportCommand', size=FONT - 1, anchor='lm')
+
+    # 3: BuildReportAsync()
+    c.path([(770, 400), (930, 400)], arrow=True, width=1.2)
+    c.text(850, 386, '3: BuildReportAsync()', size=FONT - 1)
+
+    # 4: запросы плана и факта
+    c.path([(1092, 435), (1092, 585)], arrow=True, width=1.2)
+    c.text(1104, 487, '4: GetPlanAsync(),', size=FONT - 2, anchor='lm')
+    c.text(1104, 505, 'GetFactAsync()', size=FONT - 2, anchor='lm')
+    c.path([(1066, 585), (1066, 437)], arrow=True, dash=True, width=1.2)
+    c.text(1054, 545, '«план и факт»', size=FONT - 2, anchor='rm')
+
+    # 5: выборка смет и списаний из базы
+    c.path([(1092, 655), (1092, 805)], arrow=True, width=1.2)
+    c.text(1104, 730, '5: SELECT смет и списаний', size=FONT - 1, anchor='lm')
+    c.path([(1066, 805), (1066, 657)], arrow=True, dash=True, width=1.2)
+    c.text(1054, 700, '«строки выборки»', size=FONT - 2, anchor='rm')
+
+    # 6: CreateRow() и возврат строки отчёта
+    c.path([(470, 400), (330, 400)], arrow=True, width=1.2)
+    c.text(400, 386, '6: CreateRow()', size=FONT - 1)
+    c.path([(330, 414), (468, 414)], arrow=True, dash=True, width=1.2)
+    c.text(400, 432, '«строка отчёта»', size=FONT - 2)
+
+    # 7: Export(rows) — от модели представления к экспортёру
+    c.path([(500, 435), (500, 520), (180, 520), (180, 585)], arrow=True, width=1.2)
+    c.text(340, 506, '7: Export(rows)', size=FONT - 1)
+
+    c.text(680, 915, 'Расчёт отклонений вынесен в статический калькулятор, поэтому '
                      'формула покрыта модульными тестами', size=FONT - 1)
     check(c, 'рис. 5')
     c.save(os.path.join(OUT, '09-cooperation-deviation.png'))
