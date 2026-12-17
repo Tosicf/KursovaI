@@ -1,11 +1,15 @@
-"""Сборка презентации к защите курсового проекта «СтройКонтроль».
+"""Сборка презентации к защите курсового проекта «СтройКонтроль» по требованиям кафедры.
 
-Скрипт создаёт файл «Презентация_СтройКонтроль.pptx» в корне репозитория:
-16:9, единое оформление (тёмно-синий заголовок, акцентная линия, номер слайда),
-отдельные слайды с формулами и их разъяснением, рисунки из пояснительной записки.
+Оформление: светлый фон, чёрный текст, Times New Roman, минимум текста —
+основное содержание вынесено в диаграммы, таблицы и снимки экранов.
+Порядок слайдов повторяет требования: титул, актуальность, цель и задачи,
+аналоги, формулы, средства разработки, проектирование (контекст, актёры,
+варианты использования, деятельности и состояний, последовательности
+и кооперации, ресурсы и компоненты), модели БД, блок-схемы, тестирование,
+скриншоты, заключение.
 
 Запуск: python3 tools/build_presentation.py
-Требует: python-pptx, Pillow; исходные рисунки — /tmp/fig/*.png (извлекаются из .docx).
+Требует: python-pptx, Pillow.  Рисунки — docs/presentation/img, экраны — docs/presentation/shots.
 """
 
 from __future__ import annotations
@@ -15,28 +19,26 @@ import os
 from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
-
-# ---------------------------------------------------------------- оформление
 
 SLIDE_W, SLIDE_H = 13.333, 7.5
 
-NAVY = RGBColor(0x16, 0x22, 0x3B)
-ACCENT = RGBColor(0x5B, 0x4B, 0xDB)
-ACCENT_SOFT = RGBColor(0xED, 0xEA, 0xFB)
-TEXT = RGBColor(0x1F, 0x27, 0x33)
-MUTED = RGBColor(0x62, 0x6B, 0x7A)
-CARD = RGBColor(0xF5, 0xF6, 0xFB)
+BLACK = RGBColor(0, 0, 0)
+GRAY = RGBColor(0x44, 0x44, 0x44)
+LIGHT = RGBColor(0xEE, 0xEE, 0xEE)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-DARK_BG = RGBColor(0x14, 0x16, 0x2A)
+GRID = RGBColor(0x99, 0x99, 0x99)
 
-FONT = "Arial"
-FIG = "/tmp/fig"
+FONT = "Times New Roman"
+IMG = "docs/presentation/img"
+SHOTS = "docs/presentation/shots"
+
+TABLE_GRID_STYLE = "{5940675A-B579-460E-94D1-54222C63F5DA}"  # No Style, Table Grid
 
 
-# ---------------------------------------------------------------- утилиты
+# ------------------------------------------------------------------ утилиты
 
 def text_frame(slide, left, top, width, height, anchor=MSO_ANCHOR.TOP):
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
@@ -48,8 +50,8 @@ def text_frame(slide, left, top, width, height, anchor=MSO_ANCHOR.TOP):
     return frame
 
 
-def write(frame, text, size=17, bold=False, color=TEXT, first=False, italic=False,
-          align=PP_ALIGN.LEFT, space_before=0, space_after=6, line=1.15, font=FONT):
+def write(frame, text, size=18, bold=False, italic=False, color=BLACK, first=False,
+          align=PP_ALIGN.LEFT, space_before=0, space_after=6, line=1.0):
     paragraph = frame.paragraphs[0] if first else frame.add_paragraph()
     paragraph.alignment = align
     paragraph.space_before = Pt(space_before)
@@ -60,114 +62,64 @@ def write(frame, text, size=17, bold=False, color=TEXT, first=False, italic=Fals
     run.font.size = Pt(size)
     run.font.bold = bold
     run.font.italic = italic
-    run.font.name = font
+    run.font.name = FONT
     run.font.color.rgb = color
+    # Times New Roman для кириллицы задаётся и в cs/latin
+    rpr = run._r.get_or_add_rPr()
+    for tag in ("a:latin", "a:cs"):
+        element = rpr.find(qn(tag))
+        if element is None:
+            element = rpr.makeelement(qn(tag), {})
+            rpr.append(element)
+        element.set("typeface", FONT)
     return paragraph
 
 
-def shape(slide, kind, left, top, width, height, fill=None, line=None, line_width=1.0, radius=None):
-    item = slide.shapes.add_shape(kind, Inches(left), Inches(top), Inches(width), Inches(height))
-    if radius is not None and item.adjustments:
-        item.adjustments[0] = radius
-    if fill is None:
-        item.fill.background()
-    else:
-        item.fill.solid()
-        item.fill.fore_color.rgb = fill
-    if line is None:
-        item.line.fill.background()
-    else:
-        item.line.color.rgb = line
-        item.line.width = Pt(line_width)
-    item.shadow.inherit = False
-    item.text_frame.word_wrap = True
-    return item
-
-
-def new_slide(prs, title=None, subtitle=None, dark=False):
+def new_slide(prs, title=None):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-
-    if dark:
-        shape(slide, MSO_SHAPE.RECTANGLE, 0, 0, SLIDE_W, SLIDE_H, fill=DARK_BG)
-
     if title is None:
         return slide
 
-    frame = text_frame(slide, 0.58, 0.30, 12.2, 0.72, anchor=MSO_ANCHOR.MIDDLE)
-    write(frame, title, size=26, bold=True, color=WHITE if dark else NAVY, first=True, space_after=0)
+    frame = text_frame(slide, 0.55, 0.22, 12.25, 0.72, anchor=MSO_ANCHOR.MIDDLE)
+    write(frame, title, size=24, bold=True, color=BLACK, first=True, space_after=0)
 
-    if subtitle:
-        sub = text_frame(slide, 0.58, 0.98, 12.2, 0.34)
-        write(sub, subtitle, size=13, color=MUTED, first=True, space_after=0)
-
-    shape(slide, MSO_SHAPE.RECTANGLE, 0.58, 1.17 if not subtitle else 1.34, 1.5, 0.045, fill=ACCENT)
-    shape(slide, MSO_SHAPE.RECTANGLE, 2.13, 1.185 if not subtitle else 1.36, 10.6, 0.012,
-          fill=RGBColor(0xD8, 0xDB, 0xE6))
+    line = slide.shapes.add_connector(1, Inches(0.55), Inches(1.02), Inches(12.78), Inches(1.02))
+    line.line.color.rgb = GRID
+    line.line.width = Pt(0.75)
     return slide
 
 
-def numbered(prs, dark_slides=()):
-    """Номера слайдов — после того как все слайды созданы."""
+def numbered(prs):
     for index, slide in enumerate(prs.slides, start=1):
         if index == 1:
             continue
-        on_dark = index in dark_slides
-        number_color = RGBColor(0xC9, 0xCD, 0xDB) if on_dark else MUTED
-        footer_color = RGBColor(0x8E, 0x94, 0xA8) if on_dark else RGBColor(0x9A, 0xA1, 0xB0)
-
-        frame = text_frame(slide, 12.35, 7.02, 0.75, 0.3)
-        write(frame, str(index), size=11, color=number_color, first=True,
-              align=PP_ALIGN.RIGHT, space_after=0)
-
-        footer = text_frame(slide, 0.58, 7.02, 6.0, 0.3)
-        write(footer, "СтройКонтроль · курсовой проект", size=10, color=footer_color,
-              first=True, space_after=0)
+        frame = text_frame(slide, 12.3, 7.05, 0.8, 0.3)
+        write(frame, str(index), size=11, color=GRAY, first=True, align=PP_ALIGN.RIGHT, space_after=0)
 
 
-def bullets(slide, items, left=0.62, top=1.55, width=12.05, height=5.25, size=17):
+def bullets(slide, items, left=0.75, top=1.35, width=11.9, height=5.4, size=19):
     frame = text_frame(slide, left, top, width, height)
     first = True
-    for level, content in items:
+    for level, text in items:
         if level == 0:
-            write(frame, "•   " + content, size=size, color=TEXT, first=first, space_after=9, line=1.12)
+            write(frame, "–  " + text, size=size, color=BLACK, first=first,
+                  space_after=10, line=1.12)
         else:
-            write(frame, "       –   " + content, size=size - 2, color=MUTED, first=first,
+            write(frame, "      " + text, size=size - 2, color=GRAY, first=first,
                   space_after=6, line=1.1)
         first = False
     return frame
 
 
-def formula_slide(prs, title, blocks, example, note=None):
-    """blocks: [(формула, пояснение)] — формула в карточке, пояснение под ней."""
+def caption(slide, text, top=6.45, size=13):
+    frame = text_frame(slide, 0.6, top, 12.15, 0.55)
+    write(frame, text, size=size, color=GRAY, first=True, align=PP_ALIGN.CENTER,
+          space_after=0, line=1.05)
+
+
+def picture(prs, title, image, text, box=(0.55, 1.20, 12.25, 5.15), folder=IMG):
     slide = new_slide(prs, title)
-    top = 1.50
-    for expression, explanation in blocks:
-        card = shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 0.62, top, 12.1, 0.86,
-                     fill=ACCENT_SOFT, radius=0.12)
-        frame = card.text_frame
-        frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        write(frame, expression, size=21, bold=True, color=NAVY, first=True,
-              align=PP_ALIGN.CENTER, space_after=0, font="Cambria Math")
-
-        explanation_frame = text_frame(slide, 0.85, top + 0.93, 11.7, 0.5)
-        write(explanation_frame, explanation, size=14, color=MUTED, first=True,
-              space_after=0, line=1.05)
-        top += 0.93 + 0.52
-
-    example_top = 6.12 if len(blocks) > 2 else 5.72
-    card = shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 0.62, example_top, 12.1, 0.68, fill=CARD, radius=0.14)
-    card.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    write(card.text_frame, example, size=14, color=ACCENT, first=True, italic=False, space_after=0)
-
-    if note:
-        frame = text_frame(slide, 0.62, 6.86, 12.1, 0.3)
-        write(frame, note, size=11, color=MUTED, first=True, space_after=0)
-    return slide
-
-
-def picture_slide(prs, title, image, caption, subtitle=None, box=(0.62, 1.50, 12.1, 4.9), dark=False):
-    slide = new_slide(prs, title, subtitle=subtitle, dark=dark)
-    path = image if os.path.isabs(image) else os.path.join(FIG, image)
+    path = image if os.path.isabs(image) else os.path.join(folder, image)
     with Image.open(path) as img:
         ratio = img.width / img.height
 
@@ -175,108 +127,138 @@ def picture_slide(prs, title, image, caption, subtitle=None, box=(0.62, 1.50, 12
     draw_w, draw_h = width, width / ratio
     if draw_h > height:
         draw_h, draw_w = height, height * ratio
-    draw_left = left + (width - draw_w) / 2
-    draw_top = top + (height - draw_h) / 2
 
-    slide.shapes.add_picture(path, Inches(draw_left), Inches(draw_top), Inches(draw_w), Inches(draw_h))
-
-    frame = text_frame(slide, 0.62, 6.52, 12.1, 0.34)
-    write(frame, caption, size=12, color=MUTED, first=True, align=PP_ALIGN.CENTER, space_after=0)
+    slide.shapes.add_picture(path, Inches(left + (width - draw_w) / 2),
+                             Inches(top + (height - draw_h) / 2),
+                             Inches(draw_w), Inches(draw_h))
+    if text:
+        caption(slide, text)
     return slide
 
 
-def table_slide(prs, title, header, rows, widths, subtitle=None, font_size=13, note=None):
-    slide = new_slide(prs, title, subtitle=subtitle)
-    shape_width = sum(widths)
-    table_shape = slide.shapes.add_table(len(rows) + 1, len(header), Inches(0.62), Inches(1.60),
-                                         Inches(shape_width), Inches(0.42 * (len(rows) + 1)))
-    table = table_shape.table
-    table.first_row = True
+def two_pictures(prs, title, left_image, left_text, right_image, right_text):
+    slide = new_slide(prs, title)
+    for image, text, x in ((left_image, left_text, 0.45), (right_image, right_text, 6.85)):
+        path = os.path.join(IMG, image)
+        with Image.open(path) as img:
+            ratio = img.width / img.height
+        box_w, box_h = 6.0, 4.85
+        draw_w, draw_h = box_w, box_w / ratio
+        if draw_h > box_h:
+            draw_h, draw_w = box_h, box_h * ratio
+        slide.shapes.add_picture(path, Inches(x + (box_w - draw_w) / 2),
+                                 Inches(1.25 + (box_h - draw_h) / 2),
+                                 Inches(draw_w), Inches(draw_h))
+        frame = text_frame(slide, x, 6.2, box_w, 0.6)
+        write(frame, text, size=13, color=GRAY, first=True, align=PP_ALIGN.CENTER,
+              space_after=0, line=1.05)
+    return slide
 
-    for column, width in enumerate(widths):
-        table.columns[column].width = Inches(width)
 
-    for column, text in enumerate(header):
-        cell = table.cell(0, column)
+def _cell_borders(cell, color=GRID, width=6350):
+    tc_pr = cell._tc.get_or_add_tcPr()
+    for tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):
+        for old in tc_pr.findall(qn(tag)):
+            tc_pr.remove(old)
+        line = tc_pr.makeelement(qn(tag), {"w": str(width), "cap": "flat", "cmpd": "sng", "algn": "ctr"})
+        fill = line.makeelement(qn("a:solidFill"), {})
+        clr = fill.makeelement(qn("a:srgbClr"), {"val": "%02X%02X%02X" % (color[0], color[1], color[2])})
+        fill.append(clr)
+        line.append(fill)
+        tc_pr.append(line)
+
+
+def table(slide, header, rows, widths, top=1.30, font_size=13, header_size=13, row_height=0.5):
+    shape = slide.shapes.add_table(len(rows) + 1, len(header), Inches(0.6), Inches(top),
+                                   Inches(sum(widths)), Inches(row_height * (len(rows) + 1)))
+    table_obj = shape.table
+
+    style = shape._element.graphic.graphicData.tbl.tblPr
+    for existing in style.findall(qn("a:tableStyleId")):
+        existing.text = TABLE_GRID_STYLE
+    if not style.findall(qn("a:tableStyleId")):
+        element = style.makeelement(qn("a:tableStyleId"), {})
+        element.text = TABLE_GRID_STYLE
+        style.append(element)
+
+    for index, width in enumerate(widths):
+        table_obj.columns[index].width = Inches(width)
+
+    for row in range(len(rows) + 1):
+        table_obj.rows[row].height = Inches(row_height)
+
+    def fill_cell(cell, text, bold, size, fill):
         cell.text = text
-        cell.fill.solid()
-        cell.fill.fore_color.rgb = NAVY
         cell.vertical_anchor = MSO_ANCHOR.MIDDLE
         cell.margin_left = cell.margin_right = Inches(0.08)
+        cell.margin_top = cell.margin_bottom = Inches(0.02)
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = fill
+        _cell_borders(cell)
         for paragraph in cell.text_frame.paragraphs:
-            paragraph.alignment = PP_ALIGN.LEFT
+            paragraph.line_spacing = 1.0
+            paragraph.space_after = Pt(0)
             for run in paragraph.runs:
-                run.font.size = Pt(font_size)
-                run.font.bold = True
-                run.font.color.rgb = WHITE
+                run.font.size = Pt(size)
+                run.font.bold = bold
                 run.font.name = FONT
+                run.font.color.rgb = BLACK
+                rpr = run._r.get_or_add_rPr()
+                for tag in ("a:latin", "a:cs"):
+                    element = rpr.find(qn(tag))
+                    if element is None:
+                        element = rpr.makeelement(qn(tag), {})
+                        rpr.append(element)
+                    element.set("typeface", FONT)
 
+    for column, text in enumerate(header):
+        fill_cell(table_obj.cell(0, column), text, True, header_size, LIGHT)
     for row_index, row in enumerate(rows, start=1):
-        table.rows[row_index].height = Inches(0.44)
         for column, text in enumerate(row):
-            cell = table.cell(row_index, column)
-            cell.text = text
-            cell.fill.solid()
-            cell.fill.fore_color.rgb = WHITE if row_index % 2 else CARD
-            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            cell.margin_left = cell.margin_right = Inches(0.08)
-            for paragraph in cell.text_frame.paragraphs:
-                for run in paragraph.runs:
-                    run.font.size = Pt(font_size)
-                    run.font.color.rgb = TEXT
-                    run.font.name = FONT
-                    if column == 0:
-                        run.font.bold = True
-
-    if note:
-        frame = text_frame(slide, 0.62, 1.60 + 0.46 * (len(rows) + 1) + 0.15, 12.1, 1.0)
-        write(frame, note, size=13, color=MUTED, first=True, space_after=0, line=1.15)
-    return slide
+            fill_cell(table_obj.cell(row_index, column), text, column == 0, font_size, WHITE)
+    return table_obj
 
 
-
-# ---------------------------------------------------------------- заметки
+# ------------------------------------------------------------------ заметки
 
 NOTES = {
-    2: "Начать с проблемы: смета, накладные и акты живут в разных файлах Excel. "
-       "Отсюда два следствия — перерасход виден только после закрытия месяца, "
-       "а дефицит материала обнаруживается на объекте. Отсюда цель проекта.",
-    3: "Цель формулировать одной фразой: связать смету, поступление и акт. "
-       "Задачи перечислять кратко, по одной строке — они же станут структурой доклада.",
-    4: "Показать три группы возможностей и подчеркнуть главное ограничение: "
-       "списание возможно только актом выполненных работ.",
-    5: "Права приведены по таблице из записки. При защите достаточно сказать, "
-       "что доступ проверяется и в интерфейсе, и в слое данных.",
-    6: "Сравнение по критериям, важным для участка: стоимость владения, учёт актов, "
-       "контроль запаса, работа без облака, языки интерфейса.",
-    7: "Компоненты: представление (WPF), модели представления (MVVM), сервисы, "
-       "репозитории, EF Core, SQL Server. Расчёты — в статических классах слоя Core.",
-    8: "11 таблиц, третья нормальная форма; документы ссылаются на смету и объект, "
-       "позиции акта — на материалы и работы.",
-    9: "Пять акторов; у каждого свой набор вариантов использования, "
-       "администратор имеет полный доступ.",
-    10: "Шаблоны: MVVM, репозиторий, фабрика контекста, команда. "
-        "Благодаря этому расчётные формулы тестируются без базы данных.",
-    11: "Алгоритм списания: проверка остатка, запись акта, пересчёт остатка и отклонения. "
-        "Обратить внимание на нумерацию блоков по ГОСТ 19.701.",
-    12: "Формула стоимости позиции и суммы по смете — база для всех остальных расчётов. "
-        "Пример считать вслух: 120 умножить на 4,20 — 504 рубля.",
-    13: "Наценка не меняет цену в справочнике, а применяется в отчёте. Прибыль и доля "
-        "зарплаты начисляются только на позиции-работы.",
-    14: "Ключевая формула проекта: факт собирается только по актам, поэтому план и факт "
-        "сопоставимы. Пример: 27 377,20 и 27 430,00 — отклонение 0,19 %, то есть норма.",
-    15: "Пороги 5 и 10 % заданы константами, поэтому меняются в одном месте. "
-        "Минимальный запас — большее из двух значений: непокрытая потребность "
-        "или страховой резерв 10 %.",
-    16: "Исполнение бюджета ограничено 100 %, чтобы перерасход не ломал шкалу. "
-        "Готовность вводится вручную и не путается с бюджетом.",
-    17: "Показать приветствие, период и четыре показателя; отметить, что "
-        "демонстрационные документы распределены по дням декабря.",
-    18: "Подчеркнуть: переводятся и строки, собираемые в коде; данные из базы "
-        "не переводятся — это справочная информация пользователя.",
-    19: "Назвать виды testing: модульные тесты расчётов и функциональные сценарии по ролям.",
-    20: "Выводы по задачам, затем одно направление развития — договоры подряда "
-        "и календарный план.",
+    2: "Два-три предложения: учёт ведётся в разрозненных таблицах, перерасход и дефицит "
+       "видны с опозданием. Практическая значимость — единый журнал и автоматический расчёт.",
+    3: "Цель одной фразой, затем объект и предмет, затем задачи списком — коротко.",
+    4: "Аналоги: Excel, 1С:Предприятие, «Гранд-Смета». Ключевое отличие — контроль "
+       "минимального запаса и расчёт отклонений по актам при локальной работе.",
+    5: "Формулы с пояснениями: если спросят про расчёт, вернуться к этому слайду. "
+       "Уметь назвать пример: план 27 377,20; факт 27 430,00; отклонение 0,19 %.",
+    6: "Стек: .NET 8 и WPF, EF Core 8, SQL Server, MVVM, xUnit. Экспорт CSV, Excel и PDF "
+       "реализован собственными модулями без сторонних библиотек.",
+    7: "ВОПРОС, КОТОРЫЙ ЗАДАЮТ: входные и выходные данные. Входные — данные о пользователях "
+       "и ролях; справочники объектов, поставщиков и материалов; сметы с позициями; "
+       "приходные накладные с ценами; акты выполненных работ. Выходные — отчёт об "
+       "отклонениях (CSV, Excel, PDF), минимальный запас и список дефицита, остатки склада, "
+       "показатели панели управления, печатные формы сметы, акта и накладной.",
+    8: "Пять акторов: администратор, инженер ПТО, снабженец, прораб, бухгалтер. "
+       "Кратко назвать обязанности каждого.",
+    9: "Общая диаграмма вариантов использования по всем ролям.",
+    10: "Отдельные диаграммы для инженера ПТО и для склада (снабженец, прораб).",
+    11: "Диаграмма деятельности — оформление списания материала; диаграмма состояний — "
+        "жизненный цикл сметы (черновик, в работе, архив).",
+    12: "Диаграмма последовательности — вход в систему; диаграмма кооперации — "
+        "формирование отчёта об отклонениях.",
+    13: "Схема ресурсов программы и схема работы программы (компоненты).",
+    14: "ЕР-диаграмма в нотации Чена: сущности и связи предметной области.",
+    15: "Логическая модель: 11 таблиц, ключи и связи, третья нормальная форма.",
+    16: "Логическая модель с таблицами фактических данных по актам.",
+    17: "Физическая модель: типы данных SQL Server, ограничения и индексы.",
+    18: "Блок-схемы: расчёт минимального запаса и оформление сметы. Нумерация блоков "
+        "по ГОСТ 19.701, начало и конец не нумеруются.",
+    19: "Виды тестирования: модульное, функциональное, интеграционное, приёмочное. "
+        "Все тесты пройдены успешно.",
+    20: "Скриншоты: панель управления. Перечислить вслух, что разработано: диаграммы "
+        "вариантов использования по ролям, схема БД, блок-схемы. Без пояснений.",
+    21: "Поступления и акты: показать, что материалы списываются только актом.",
+    22: "Анализ отклонений: план, факт, процент отклонения, критические позиции.",
+    23: "Выводы по задачам, одно направление развития. Поблагодарить и быть готовым "
+        "к вопросам.",
 }
 
 
@@ -288,329 +270,240 @@ def add_notes(prs):
         slide.notes_slide.notes_text_frame.text = text
 
 
-# ---------------------------------------------------------------- содержание
+# ------------------------------------------------------------------ сборка
 
 def build(path: str = "Презентация_СтройКонтроль.pptx") -> str:
     prs = Presentation()
     prs.slide_width = Inches(SLIDE_W)
     prs.slide_height = Inches(SLIDE_H)
 
-    # 1 — титульный ------------------------------------------------------
+    # 1 — титульный лист
     slide = new_slide(prs)
-    shape(slide, MSO_SHAPE.RECTANGLE, 0, 0, SLIDE_W, 0.16, fill=NAVY)
-    shape(slide, MSO_SHAPE.RECTANGLE, 0, SLIDE_H - 0.16, SLIDE_W, 0.16, fill=ACCENT)
+    head = text_frame(slide, 0.7, 0.45, 11.9, 1.5)
+    write(head, "Учреждение образования", size=16, color=BLACK, first=True,
+          align=PP_ALIGN.CENTER, space_after=2)
+    write(head, "«Полесский государственный университет»", size=18, bold=True,
+          color=BLACK, align=PP_ALIGN.CENTER, space_after=6)
+    write(head, "Факультет экономики и финансов", size=14, color=GRAY,
+          align=PP_ALIGN.CENTER, space_after=0)
+    write(head, "Кафедра информационных технологий и бизнес-администрирования", size=14,
+          color=GRAY, align=PP_ALIGN.CENTER)
 
-    head = text_frame(slide, 0.9, 0.62, 11.5, 1.3)
-    write(head, "МИНИСТЕРСТВО ОБРАЗОВАНИЯ РЕСПУБЛИКИ БЕЛАРУСЬ", size=14, bold=True,
-          color=NAVY, first=True, align=PP_ALIGN.CENTER, space_after=2)
-    write(head, "Учреждение образования «Полесский государственный университет»", size=14,
-          bold=True, color=NAVY, align=PP_ALIGN.CENTER, space_after=2)
-    write(head, "Факультет экономики и финансов · Кафедра информационных технологий "
-                "и бизнес-администрирования", size=12, color=MUTED, align=PP_ALIGN.CENTER)
-
-    title = text_frame(slide, 0.85, 2.15, 11.6, 2.0)
-    write(title, "КУРСОВОЙ ПРОЕКТ", size=22, bold=True, color=ACCENT, first=True,
-          align=PP_ALIGN.CENTER, space_after=12)
+    title = text_frame(slide, 0.7, 2.35, 11.9, 2.2)
+    write(title, "КУРСОВОЙ ПРОЕКТ", size=20, bold=True, color=BLACK, first=True,
+          align=PP_ALIGN.CENTER, space_after=14)
     write(title, "«Разработка информационной системы контроля строительных работ "
-                 "“СтройКонтроль”»", size=30, bold=True, color=NAVY,
+                 "“СтройКонтроль”»", size=28, bold=True, color=BLACK,
           align=PP_ALIGN.CENTER, space_after=0, line=1.1)
 
-    discipline = text_frame(slide, 0.85, 4.35, 11.6, 0.5)
+    discipline = text_frame(slide, 0.7, 4.65, 11.9, 0.4)
     write(discipline, "по дисциплине «Средства и технологии анализа и разработки "
-                      "информационных систем»", size=14, color=MUTED, first=True,
+                      "информационных систем»", size=14, color=GRAY, first=True,
           align=PP_ALIGN.CENTER, space_after=0)
 
-    authors = text_frame(slide, 1.55, 5.15, 10.2, 1.3)
-    write(authors, "Исполнитель: студент ____ курса группы ________  /И.О. Фамилия/",
-          size=14, color=TEXT, first=True, space_after=6)
-    write(authors, "Руководитель: ______________________________  /И.О. Фамилия/",
-          size=14, color=TEXT, space_after=0)
+    authors = text_frame(slide, 1.7, 5.3, 10.0, 1.4)
+    write(authors, "Исполнитель: студент группы ________  /И.О. Фамилия/", size=15,
+          color=BLACK, first=True, space_after=8)
+    write(authors, "Руководитель: ____________________, должность ______________  "
+                   "/И.О. Фамилия/", size=15, color=BLACK, space_after=0)
 
-    city = text_frame(slide, 0.85, 6.85, 11.6, 0.4)
-    write(city, "Пинск, 2026", size=13, color=MUTED, first=True, align=PP_ALIGN.CENTER, space_after=0)
+    city = text_frame(slide, 0.7, 6.85, 11.9, 0.4)
+    write(city, "Пинск, 2026", size=13, color=GRAY, first=True, align=PP_ALIGN.CENTER,
+          space_after=0)
 
-    dark_slides = set()
-
-    # 2 — актуальность ---------------------------------------------------
+    # 2 — актуальность
     slide = new_slide(prs, "Актуальность и практическая значимость")
     bullets(slide, [
         (0, "Учёт строительных работ в небольших организациях ведётся в разрозненных "
-            "книгах Excel: смета, накладные и акты выполненных работ не связаны между собой."),
-        (0, "Из-за этого план и факт расходятся незаметно: перерасход обнаруживается "
-            "постфактум, когда материалы уже израсходованы и деньги потрачены."),
-        (0, "Остатки материалов на складе никто не сверяет с потребностью по сметам — "
-            "дефицит выявляется в момент, когда материал нужен на объекте."),
-        (0, "Готовые пакеты (1С, «Гранд-Смета») избыточны для небольшого участка: "
-            "дорогие, требуют обучения и постоянного сопровождения."),
-        (0, "Практическая значимость: локальное приложение с единым журналом документов "
-            "и расчётом отклонений — план, факт и остаток видны на одном экране."),
-    ])
+            "таблицах: смета, накладные и акты выполненных работ не связаны между собой."),
+        (0, "Перерасход средств обнаруживается после закрытия месяца, а нехватка материала — "
+            "уже на объекте, когда работа остановлена."),
+        (0, "Практическая значимость: единый журнал документов и автоматический расчёт "
+            "отклонений — план, факт и остаток материалов видны на одном экране."),
+    ], size=20)
 
-    # 3 — цель и задачи --------------------------------------------------
-    slide = new_slide(prs, "Цель, объект, предмет и задачи")
-    frame = text_frame(slide, 0.62, 1.52, 12.05, 5.3)
+    # 3 — цель, задачи, объект, предмет
+    slide = new_slide(prs, "Цель, задачи, объект и предмет проекта")
+    frame = text_frame(slide, 0.75, 1.30, 11.9, 5.4)
     write(frame, "Цель — разработать информационную систему контроля строительных работ, "
-                 "которая связывает смету, поступление материалов и акт выполненных работ "
-                 "и рассчитывает отклонения автоматически.", size=16, color=TEXT, first=True,
-          space_after=10)
-    write(frame, "Объект исследования — процессы учёта и контроля строительных работ "
-                 "на участке.", size=15, color=TEXT, space_after=6)
-    write(frame, "Предмет исследования — методы и средства автоматизации учёта смет, "
-                 "движения материалов и расчёта отклонений факта от плана.", size=15,
-          color=TEXT, space_after=10)
-    write(frame, "Задачи:", size=15, bold=True, color=NAVY, space_after=6)
+                 "связывающую смету, поступление материалов и акт выполненных работ.",
+          size=17, color=BLACK, first=True, space_after=8, line=1.1)
+    write(frame, "Объект — процессы учёта и контроля строительных работ на участке.",
+          size=17, color=BLACK, space_after=6, line=1.1)
+    write(frame, "Предмет — методы и средства автоматизации учёта смет, движения "
+                 "материалов и расчёта отклонений факта от плана.",
+          size=17, color=BLACK, space_after=10, line=1.1)
+    write(frame, "Задачи проекта:", size=17, bold=True, color=BLACK, space_after=6)
     for task in [
-        "проанализировать предметную область и существующие программные средства;",
-        "спроектировать модель данных и архитектуру приложения (UML, ER, 11 таблиц);",
-        "реализовать учёт объектов, смет, поставщиков, материалов, поступлений и списаний;",
-        "реализовать расчёт факта по актам, отклонений и минимального запаса;",
-        "предусмотреть роли и права доступа, экспорт отчётов и резервное копирование;",
-        "проверить работу сценариев тестированием и оформить пояснительную записку.",
+        "проанализировать предметную область и программные средства-аналоги;",
+        "спроектировать архитектуру и модель данных (UML, ER, 11 таблиц);",
+        "реализовать учёт объектов, смет, материалов, поступлений и актов;",
+        "реализовать расчёт отклонений и минимального запаса;",
+        "провести тестирование и оформить пояснительную записку.",
     ]:
-        write(frame, "•   " + task, size=14, color=MUTED, space_after=3)
+        write(frame, "–  " + task, size=16, color=BLACK, space_after=3, line=1.05)
 
-    # 4 — функции --------------------------------------------------------
-    slide = new_slide(prs, "Функциональные возможности системы")
-    columns = [
-        ("Учёт", ["объекты строительства и их готовность",
-                  "сметы: позиции-материалы и позиции-работы",
-                  "справочники материалов и поставщиков"]),
-        ("Движение материалов", ["поступления с накладными и ценами",
-                                 "списания только через акты выполненных работ",
-                                 "остаток = поступления − списания"]),
-        ("Контроль и отчёты", ["отклонение факта от плана и его оценка",
-                               "минимальный запас и дефицитные позиции",
-                               "экспорт CSV, Excel, PDF; печатные формы"]),
-    ]
-    for index, (head, items) in enumerate(columns):
-        left = 0.62 + index * 4.12
-        card = shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, left, 1.55, 3.86, 4.55, fill=CARD, radius=0.06)
-        frame = card.text_frame
-        frame.margin_left = frame.margin_right = Inches(0.16)
-        frame.margin_top = Inches(0.16)
-        write(frame, head, size=16, bold=True, color=ACCENT, first=True, space_after=10)
-        for item in items:
-            write(frame, "•   " + item, size=13, color=TEXT, space_after=8, line=1.1)
+    # 4 — аналоги
+    slide = new_slide(prs, "Сравнительный анализ программ-аналогов")
+    table(slide,
+          ["Критерий", "Excel", "1С:Предприятие", "«Гранд-Смета»", "«СтройКонтроль»"],
+          [["Учёт смет и актов", "вручную", "есть", "частично", "есть"],
+           ["Расчёт отклонений факта", "нет", "настройка", "нет", "автоматически"],
+           ["Контроль минимального запаса", "нет", "настройка", "нет", "автоматически"],
+           ["Стоимость владения", "низкая", "высокая", "высокая", "бесплатно"],
+           ["Работа без сети и облака", "да", "локально", "локально", "да"]],
+          [3.6, 1.9, 2.4, 2.3, 2.1], top=1.35, font_size=14, header_size=14, row_height=0.62)
 
-    frame = text_frame(slide, 0.62, 6.28, 12.05, 0.6)
-    write(frame, "Дополнительно: разграничение прав по пяти ролям, вход по логину и паролю "
-                 "(PBKDF2), интерфейс на русском, английском и белорусском языках.",
-          size=12, color=MUTED, first=True, space_after=0, line=1.1)
+    # 5 — формулы
+    slide = new_slide(prs, "Расчётные формулы и их пояснение")
+    table(slide,
+          ["Формула", "Пояснение"],
+          [["S = Q × P", "Стоимость позиции: плановое количество × плановая цена"],
+           ["S(смета) = Σ S(i)", "Плановый итог сметы — сумма стоимостей всех позиций"],
+           ["ΔS = S(факт) − S(план);   δ = ΔS ÷ S(план) × 100 %",
+            "Отклонение факта (по актам) от плана; δ ≥ 5 % — внимание, δ ≥ 10 % — критично"],
+           ["M = max( Q(потр) − Q(ост) ; 0,1 × Q(потр) )",
+            "Минимальный запас: непокрытая потребность, но не меньше резерва 10 % потребности"],
+           ["P(нац) = P × (1 + Н/100);   П = S(раб) × Пр/100",
+            "Цена с наценкой; прибыль начисляется только на позиции-работы"],
+           ["B = min(100 ; S(факт) ÷ S(план) × 100 %)",
+            "Исполнение бюджета объекта на панели управления"]],
+          [5.9, 6.2], top=1.25, font_size=13, header_size=14, row_height=0.78)
 
-    # 5 — роли -----------------------------------------------------------
-    table_slide(
-        prs, "Роли пользователей и права доступа",
-        ["Роль", "Сметы", "Склад", "Отчёты"],
-        [["Администратор", "полный доступ", "полный доступ", "полный доступ"],
-         ["Инженер ПТО", "полный доступ", "полный доступ", "просмотр и экспорт"],
-         ["Снабженец", "просмотр", "поступления", "просмотр и экспорт"],
-         ["Прораб", "просмотр", "поступления и списания", "просмотр"],
-         ["Бухгалтер", "просмотр", "просмотр", "просмотр и экспорт"]],
-        [3.0, 2.9, 3.4, 2.8],
-        subtitle="Права проверяются в модели представления и дублируются в слое данных",
-        note="Ограничения заданы политикой ролей: кнопки недоступных операций блокируются, "
-             "а попытка выполнить операцию в обход интерфейса отклоняется сервисом.")
-
-    # 6 — аналоги --------------------------------------------------------
-    table_slide(
-        prs, "Сравнительный анализ программ-аналогов",
-        ["Критерий", "Excel", "1С:Предприятие", "«Гранд-Смета»", "«СтройКонтроль»"],
-        [["Стоимость владения", "низкая", "высокая", "высокая", "бесплатно (курсовой проект)"],
-         ["Учёт актов и списаний", "вручную", "есть", "частично", "есть"],
-         ["Контроль минимального запаса", "нет", "настройка", "нет", "автоматически"],
-         ["Работа без сети и облака", "да", "локально", "локально", "да (SQL Server/LocalDB)"],
-         ["Языки интерфейса", "—", "русский", "русский", "русский, английский, белорусский"]],
-        [3.05, 1.85, 2.5, 2.3, 2.4],
-        subtitle="Сравнение по критериям, существенным для небольшого строительного участка",
-        font_size=12)
-
-    # 7 — архитектура ----------------------------------------------------
-    picture_slide(prs, "Архитектура программного средства", "components.png",
-                  "Рисунок — диаграмма компонентов: представление, модели представления, "
-                  "сервисы, репозитории и база данных",
-                  subtitle="WPF + MVVM, .NET 8, EF Core, Microsoft SQL Server",
-                  box=(2.4, 1.55, 8.5, 4.75))
-
-    # 8 — модель данных --------------------------------------------------
-    picture_slide(prs, "Модель данных: 11 таблиц", "er.png",
-                  "Логическая модель: объекты, сметы и позиции, материалы, поставщики, "
-                  "документы поступления и списания, пользователи и роли",
-                  subtitle="Нормализация до 3НФ, внешние ключи и ограничения целостности",
-                  box=(5.15, 1.5, 5.4, 4.85))
-
-    # 9 — варианты использования -----------------------------------------
-    picture_slide(prs, "Варианты использования", "vi.png",
-                  "Акторы: администратор, инженер ПТО, снабженец, прораб, бухгалтер",
-                  subtitle="Сценарии: сметы, поступления, акты, отчёты, справочники, администрирование",
-                  box=(3.4, 1.5, 6.5, 4.8))
-
-    # 10 — классы --------------------------------------------------------
-    picture_slide(prs, "Диаграмма классов проектирования", "classes.png",
-                  "Шаблоны: MVVM, репозиторий, фабрика контекста, команда; расчёты — "
-                  "в статических классах слоя Core",
-                  subtitle="Расчётная логика отделена от интерфейса и покрыта модульными тестами",
-                  box=(4.0, 1.5, 5.6, 4.8))
-
-    # 11 — деятельность --------------------------------------------------
-    picture_slide(prs, "Алгоритм оформления списания материала", "activity.png",
-                  "Списание выполняется только актом: система проверяет остаток и "
-                  "пересчитывает отклонение по смете",
-                  subtitle="Блок-схема по ГОСТ 19.701: нумерация блоков, начало и конец не нумеруются",
-                  box=(5.55, 1.5, 2.3, 4.85))
-
-    # 12 — формулы: стоимость --------------------------------------------
-    formula_slide(
-        prs, "Формулы: стоимость позиции и итог сметы",
-        [("S = Q × P",
-          "S — стоимость позиции, Q — плановое количество, P — плановая цена за единицу "
-          "из справочника материалов или из позиции-работы."),
-         ("S(смета) = Σ S(i)",
-          "Плановый итог сметы — сумма стоимостей всех её позиций (материалов и работ).")],
-        "Пример: Q = 120 кг, P = 4,20 BYN/кг → S = 120 × 4,20 = 504,00 BYN",
-        note="Значения хранятся с точностью до 0,001 по количеству и 0,01 BYN по сумме.")
-
-    # 13 — формулы: наценка ----------------------------------------------
-    formula_slide(
-        prs, "Формулы: наценка, прибыль и фонд оплаты труда",
-        [("P(нац) = P × (1 + Н / 100)",
-          "Цена с наценкой: Н — наценка в процентах, задаётся по смете и применяется "
-          "в отчёте, не изменяя цену в справочнике."),
-         ("П = S(раб) × Пр / 100",
-          "Прибыль начисляется только на позиции-работы: Пр — процент прибыли по смете."),
-         ("ЗП = S(раб) × Д / 100",
-          "Фонд оплаты труда рабочих: Д — доля заработной платы в стоимости работ.")],
-        "Пример: S(раб) = 8 000,00; Пр = 12 %; Д = 35 % → П = 960,00; ЗП = 2 800,00 BYN")
-
-    # 14 — формулы: факт и отклонение ------------------------------------
-    formula_slide(
-        prs, "Формулы: факт по актам и отклонение от плана",
-        [("S(факт) = Σ (Q(факт) × P(факт))",
-          "Факт собирается только по актам выполненных работ: ручные списания в факт "
-          "не входят, поэтому план и факт сопоставимы."),
-         ("ΔS = S(факт) − S(план)",
-          "Абсолютное отклонение: положительное значение — перерасход, "
-          "отрицательное — экономия."),
-         ("δ = ΔS ÷ S(план) × 100 %",
-          "Относительное отклонение; при S(план) = 0 принимается равным нулю.")],
-        "Пример: план 27 377,20; факт 27 430,00 → ΔS = 52,80; δ = 0,19 % (норма)",
-        )
-
-    # 15 — формулы: пороги и запас ---------------------------------------
-    formula_slide(
-        prs, "Формулы: оценка отклонения и минимальный запас",
-        [("δ < 5 % — норма;   5 % ≤ δ < 10 % — внимание;   δ ≥ 10 % — критично",
-          "Пороги заданы константами WarningThreshold = 5 и CriticalThreshold = 10 "
-          "в классе DeviationCalculator."),
-         ("M = max( Q(потребность) − Q(остаток) ; 0,1 × Q(потребность) ) ≥ 0",
-          "Минимальный запас: непокрытая потребность по действующим сметам, но не меньше "
-          "страхового резерва 10 % потребности; результат округляется до 0,001."),
-         ("Остаток = Σ Поступления − Σ Списания",
-          "Остаток склада пересчитывается по документам, поэтому не может «разойтись» "
-          "со сметой, как в таблице Excel.")],
-        "Пример: потребность 480 кг, остаток 300 кг → max(180; 48) = 180 кг — минимум")
-
-    # 16 — формулы: бюджет и готовность ----------------------------------
-    formula_slide(
-        prs, "Формулы: исполнение бюджета и готовность объекта",
-        [("B = min(100 ; S(факт) ÷ S(план) × 100 %)",
-          "Исполнение бюджета по объекту выводится на панели управления; значение "
-          "ограничено 100 %, чтобы перерасход не искажал шкалу."),
-         ("G — вводится вручную, 0…100 %",
-          "Готовность — экспертная оценка физического выполнения работ; она не вычисляется "
-          "из документов и не путается с исполнением бюджета."),
-         ("Дефицит: D = Q(потребность) − Q(остаток),  если Q(остаток) < M",
-          "Позиция попадает в список дефицитных и подсвечивается на панели управления "
-          "и на странице «Материалы».")],
-        "Пример: план 100 000,00; факт 62 500,00 → B = 62,5 %; остаток 12 кг ниже M = 15 кг → дефицит",
-        )
-
-    # 17 — интерфейс -----------------------------------------------------
-    slide = new_slide(prs, "Интерфейс: панель управления и показатели", dark=True)
-    dark_slides.add(len(prs.slides._sldIdLst))
-    dashboard = "/tmp/arena-coding-uploads/image-121.png"
-    indicators = "/tmp/arena-coding-uploads/image-123.png"
-    if os.path.exists(dashboard):
-        slide.shapes.add_picture(dashboard, Inches(1.05), Inches(1.75), width=Inches(11.2))
-    if os.path.exists(indicators):
-        slide.shapes.add_picture(indicators, Inches(2.45), Inches(3.55), width=Inches(8.4))
-
-    frame = text_frame(slide, 0.62, 5.55, 12.1, 1.2)
-    write(frame, "Приветствие с ролью, период и быстрые действия; ниже — показатели "
-                 "«план по сметам», «факт», «отклонение» и «критические позиции».",
-          size=14, color=WHITE, first=True, align=PP_ALIGN.CENTER, space_after=6)
-    write(frame, "Данные демонстрационного набора: ноябрь — декабрь 2026 года (по 17 декабря).",
-          size=12, color=RGBColor(0xB9, 0xBE, 0xD0), align=PP_ALIGN.CENTER, space_after=0)
-
-    # 18 — локализация ---------------------------------------------------
-    slide = new_slide(prs, "Локализация и демонстрационные данные")
+    # 6 — средства разработки
+    slide = new_slide(prs, "Программные средства разработки")
     bullets(slide, [
-        (0, "Интерфейс полностью переводится на русский, английский и белорусский языки: "
-            "словари содержат более 660 ключей на каждый язык."),
-        (0, "Переводятся не только подписи разметки, но и строки, собираемые в коде: "
-            "приветствие пользователя, подписи показателей, всплывающие сообщения, "
-            "заголовки диалогов, проверки полей и печатные формы."),
-        (0, "Названия месяцев и формат дат следуют выбранной культуре: «Ноябрь 2026», "
-            "«November 2026», «Лістапад 2026»."),
-        (0, "Данные из базы не переводятся: названия объектов, поставщиков и материалов "
-            "остаются такими, какими их ввёл пользователь."),
-        (1, "выбор языка сохраняется в %LOCALAPPDATA%\\StroyControl\\ui-settings.json"),
-        (0, "Демонстрационный набор: 6 объектов, сметы, 18 поставок и акты за ноябрь и "
-            "декабрь (документы распределены по дням с 1 по 17 декабря)."),
-    ])
+        (0, "Microsoft Visual Studio 2022 — среда разработки."),
+        (0, "C# 12, .NET 8 — язык и платформа."),
+        (0, "WPF и шаблон MVVM (CommunityToolkit.Mvvm) — пользовательский интерфейс."),
+        (0, "Entity Framework Core 8 — доступ к данным, миграции."),
+        (0, "Microsoft SQL Server Express / LocalDB — база данных."),
+        (0, "StarUML и Rational Rose — UML-диаграммы проекта."),
+        (0, "xUnit — модульные тесты расчётной логики."),
+        (0, "Собственные модули экспорта — CSV, Excel, PDF."),
+    ], size=18)
 
-    # 19 — тестирование --------------------------------------------------
+    # 7 — контекстная диаграмма
+    picture(prs, "Контекстная диаграмма работы приложения", "context.png",
+            "Входные данные: справочники, сметы, накладные, акты.   "
+            "Выходные данные: отчёты, отклонения, минимальный запас, печатные формы.",
+            box=(1.1, 1.15, 11.1, 5.1))
+
+    # 8 — бизнес-актёры
+    picture(prs, "Бизнес-актёры и их функциональные обязанности", "actors.png",
+            "Администратор, инженер ПТО, снабженец, прораб, бухгалтер",
+            box=(1.6, 1.15, 10.1, 5.1))
+
+    # 9 — варианты использования: все роли
+    picture(prs, "Диаграмма вариантов использования: все роли", "use-case-all.png",
+            "Прецеденты по разделам: объекты, сметы, материалы, поступления, "
+            "акты, отчёты, пользователи",
+            box=(2.4, 1.10, 8.5, 5.15))
+
+    # 10 — варианты использования: по ролям
+    two_pictures(prs, "Диаграмма вариантов использования: роли отдельно",
+                 "use-case-pto.png", "Инженер ПТО: сметы, акты, отчёты",
+                 "use-case-store.png", "Снабженец и прораб: материалы, поступления, списания")
+
+    # 11 — деятельность и состояния
+    two_pictures(prs, "Диаграммы деятельности и состояний",
+                 "activity-usage.png", "Деятельность: оформление списания материала",
+                 "state-estimate.png", "Состояния: жизненный цикл сметы")
+
+    # 12 — последовательность и кооперация
+    two_pictures(prs, "Диаграммы последовательности и кооперации",
+                 "sequence-login.png", "Последовательность: вход пользователя в систему",
+                 "cooperation-deviation.png", "Кооперация: формирование отчёта об отклонениях")
+
+    # 13 — ресурсы и компоненты
+    two_pictures(prs, "Схема ресурсов и схема работы программы",
+                 "resources.png", "Схема ресурсов программы",
+                 "components.png", "Схема работы программы (компоненты)")
+
+    # 14 — ЕР-диаграмма
+    picture(prs, "ЕР-диаграмма предметной области (нотация Чена)", "er-chen.png",
+            "Сущности: объект, смета, материал, поставщик, документы, пользователь и связи между ними",
+            box=(1.7, 1.10, 9.9, 5.2))
+
+    # 15 — логическая модель
+    picture(prs, "Логическая модель базы данных", "db-logical.png",
+            "11 таблиц, первичные и внешние ключи, связи один-ко-многим, третья нормальная форма",
+            box=(1.1, 1.15, 11.1, 5.1))
+
+    # 16 — логическая модель, фактические таблицы
+    picture(prs, "Логическая модель: таблицы фактических данных", "db-logical-fact.png",
+            "Акты выполненных работ, списания материалов и позиции акта",
+            box=(2.2, 1.10, 8.9, 5.2))
+
+    # 17 — физическая модель
+    picture(prs, "Физическая модель базы данных", "db-physical.png",
+            "Типы данных SQL Server, ограничения NOT NULL, первичные и внешние ключи, индексы",
+            box=(1.1, 1.15, 11.1, 5.1))
+
+    # 18 — блок-схемы
+    two_pictures(prs, "Блок-схемы алгоритмов",
+                 "algo-minstock.png", "Алгоритм расчёта минимального запаса",
+                 "algo-estimate.png", "Алгоритм работы со сметой")
+
+    # 19 — тестирование
     slide = new_slide(prs, "Тестирование программного средства")
-    bullets(slide, [
-        (0, "Модульные тесты слоя Core: формулы минимального запаса, отклонений "
-            "и оценка критичности (пороговые значения 5 % и 10 %)."),
-        (0, "Функциональные сценарии: вход и ограничения ролей; создание сметы, "
-            "подтверждение и перевод в работу; поступление; акт и списание; отчёты."),
-        (0, "Проверка целостности данных: остаток склада пересчитывается по документам, "
-            "попытка списать больше остатка отклоняется."),
-        (0, "Проверка отчётов: экспорт CSV, Excel и PDF, печатные формы сметы, "
-            "акта и отчёта об отклонениях."),
-        (0, "Проверка локализации: переключение языка не теряет данные и не ломает "
-            "фильтры — маркерные значения фильтров остаются служебными."),
-    ])
+    frame = text_frame(slide, 0.75, 1.30, 11.9, 5.3)
+    write(frame, "Проведённые виды тестирования:", size=18, bold=True, color=BLACK,
+          first=True, space_after=10)
+    for line_text in [
+        "модульное — расчёт минимального запаса, отклонений и оценка критичности;",
+        "функциональное — сценарии по ролям: вход, сметы, поступления, акты, отчёты;",
+        "интеграционное — работа с базой данных через Entity Framework Core;",
+        "приёмочное — ручная проверка печатных форм и экспорта CSV, Excel, PDF;",
+        "проверка локализации — русский, английский и белорусский интерфейс.",
+    ]:
+        write(frame, "–  " + line_text, size=17, color=BLACK, space_after=6, line=1.1)
 
-    # 20 — заключение ----------------------------------------------------
+    write(frame, "Все тесты пройдены успешно.", size=19, bold=True, color=BLACK,
+          space_before=14, space_after=0)
+
+    # 20 — скриншоты, первая пара
+    slide = new_slide(prs, "Скриншоты приложения: панель управления")
+    shot = os.path.join(SHOTS, "dashboard-header.png")
+    slide.shapes.add_picture(shot, Inches(0.85), Inches(1.40), width=Inches(11.6))
+    caption(slide, "Шапка: приветствие с ролью пользователя, выбранный период, переключение языка",
+            top=3.15)
+
+    shot = os.path.join(SHOTS, "kpi-row.png")
+    slide.shapes.add_picture(shot, Inches(2.65), Inches(3.90), width=Inches(8.0))
+    caption(slide, "Показатели: план по сметам, фактические затраты, отклонение, "
+                   "критические позиции", top=6.05)
+
+    # 21 — скриншоты: поступления и акты
+    two_pictures(prs, "Скриншоты приложения: поступления и акты",
+                 "../shots/deliveries.png", "Поступления материалов: накладные и состав документа",
+                 "../shots/work-completions.png",
+                 "Акты выполненных работ: списание материалов по акту")
+
+    # 22 — скриншоты: анализ отклонений
+    two_pictures(prs, "Скриншоты приложения: анализ отклонений",
+                 "../shots/deviations-dark.png", "План, факт, отклонение и оценка позиций",
+                 "../shots/deviations-light.png", "Тот же расчёт в светлой теме")
+
+    # 22 — заключение
     slide = new_slide(prs, "Заключение")
     bullets(slide, [
-        (0, "Разработана информационная система контроля строительных работ «СтройКонтроль»: "
-            "WPF-приложение с базой данных SQL Server."),
-        (0, "Реализованы учёт объектов и смет, поступления и списания только через акты, "
-            "справочники материалов и поставщиков."),
-        (0, "Расчётная часть вынесена в статические классы: стоимость и итог сметы, наценка, "
-            "прибыль и фонд оплаты труда, отклонение и его оценка, минимальный запас, "
-            "исполнение бюджета."),
-        (0, "Разграничены права пяти ролей, добавлены экспорт отчётов, печатные формы "
-            "и полная локализация интерфейса."),
-        (0, "Цель курсового проекта достигнута, задачи выполнены; направление развития — "
-            "учёт договоров подряда и календарное планирование работ."),
-    ])
-
-    # 21 — финал ---------------------------------------------------------
-    slide = new_slide(prs, dark=True)
-    dark_slides.add(len(prs.slides._sldIdLst))
-    frame = text_frame(slide, 0.9, 2.35, 11.5, 2.4)
-    write(frame, "Спасибо за внимание!", size=44, bold=True, color=WHITE, first=True,
-          align=PP_ALIGN.CENTER, space_after=18)
-    write(frame, "«Разработка информационной системы контроля строительных работ "
-                 "“СтройКонтроль”»", size=18, color=RGBColor(0xB9, 0xBE, 0xD0),
-          align=PP_ALIGN.CENTER, space_after=0, line=1.2)
-
-    shape(slide, MSO_SHAPE.RECTANGLE, 5.67, 5.15, 2.0, 0.05, fill=ACCENT)
-
-    frame = text_frame(slide, 0.9, 5.45, 11.5, 0.5)
-    write(frame, "Готов ответить на вопросы", size=15, color=RGBColor(0xB9, 0xBE, 0xD0),
-          first=True, align=PP_ALIGN.CENTER, space_after=0)
+        (0, "Разработана информационная система контроля строительных работ «СтройКонтроль» "
+            "на платформе .NET 8 с базой данных SQL Server."),
+        (0, "Реализованы учёт объектов и смет, поступления, списание материалов актами, "
+            "справочники материалов и поставщиков, отчёты и печатные формы."),
+        (0, "Расчёты вынесены в статические классы: стоимость сметы, наценка, прибыль, "
+            "отклонение и его оценка, минимальный запас, исполнение бюджета."),
+        (0, "Разграничены права пяти ролей, выполнена локализация на три языка."),
+        (0, "Цель проекта достигнута, задачи выполнены. Развитие — учёт договоров подряда "
+            "и календарное планирование работ."),
+    ], size=18)
 
     add_notes(prs)
-    numbered(prs, dark_slides=dark_slides)
+    numbered(prs)
     prs.save(path)
     return path
 
 
 if __name__ == "__main__":
-    saved = build()
-    print("saved:", saved)
+    print("saved:", build())
