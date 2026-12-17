@@ -24,6 +24,10 @@ LINE = '#000000'
 GREY = '#d9d9d9'
 LIGHT = '#f2f2f2'
 
+# Фигуры, которые нумеруются как блоки блок-схемы (ГОСТ 19.701-90).
+# Терминаторы («Начало», «Конец») в этот набор не входят и не нумеруются.
+FLOW_KINDS = {'rect', 'round', 'diamond', 'parallelogram', 'hex'}
+
 
 class Canvas:
     def __init__(self, w, h, scale=2):
@@ -34,6 +38,7 @@ class Canvas:
         self._fonts = {}
         self.segments = []      # (owner, (x1, y1), (x2, y2))
         self.nodes = []         # (owner, x, y, w, h)
+        self.flow = []          # блоки блок-схемы: {'kind', 'text', 'box'}
         self._owner = 'diagram'
         self._node_id = 0
         self._edge_id = 0
@@ -103,6 +108,7 @@ class Canvas:
     def shape(self, kind, cx, cy, w, h, text, size=13, bold=False, pad=12, node=True):
         """Фигура по центру: 'rect', 'round', 'term', 'diamond', 'parallelogram', 'hex'."""
         x, y = cx - w / 2, cy - h / 2
+        self.flow.append({'kind': kind, 'text': text or '', 'box': (x, y, w, h)})
         if kind == 'rect':
             self.rect(x, y, w, h, radius=0, node=node)
         elif kind == 'round':
@@ -246,6 +252,33 @@ class Canvas:
     def mult(self, x, y, s, size=12):
         """Кратность связи (1, N) без подложки."""
         self.text(x, y, s, size=size, bold=True, fill=INK)
+
+    # ---------------------------------------------------------------- нумерация
+    def number_blocks(self, size=12, row_tol=18, dx=5, dy=3, skip=()):
+        """Нумерует блоки блок-схемы в порядке сверху вниз и слева направо.
+
+        Терминаторы («Начало»/«Конец») не нумеруются. Номер ставится снаружи,
+        слева над верхним левым углом блока, как на образце преподавателя.
+        """
+        items = [b for b in self.flow
+                 if b['kind'] in FLOW_KINDS and b['text'].strip() not in skip]
+        items.sort(key=lambda b: (b['box'][1] + b['box'][3] / 2, b['box'][0]))
+        rows = []
+        for b in items:
+            cy = b['box'][1] + b['box'][3] / 2
+            if rows and abs(cy - rows[-1][0]) <= row_tol:
+                rows[-1][1].append(b)
+            else:
+                rows.append((cy, [b]))
+        n = 0
+        for _, row in rows:
+            row.sort(key=lambda b: b['box'][0])
+            for b in row:
+                n += 1
+                x, y = b['box'][0], b['box'][1]
+                self.text(x - dx, y - dy, str(n), size=size, anchor='rb')
+        self.numbered = n
+        return n
 
     # ---------------------------------------------------------------- проверка
     def check(self, tol=2.0):
