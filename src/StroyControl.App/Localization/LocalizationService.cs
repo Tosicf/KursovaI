@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using StroyControl.Core.Services;
 
 namespace StroyControl.App.Localization;
 
@@ -47,6 +48,14 @@ public sealed class LocalizationService
     /// <summary>Язык изменился: оболочку приложения нужно перестроить.</summary>
     public event EventHandler? LanguageChanged;
 
+    /// <summary>Культура оформления дат и чисел для выбранного языка.</summary>
+    public CultureInfo DateCulture => Language switch
+    {
+        AppLanguage.En => CultureInfo.GetCultureInfo("en-US"),
+        AppLanguage.By => CultureInfo.GetCultureInfo("be-BY"),
+        _ => CultureInfo.GetCultureInfo("ru-RU")
+    };
+
     /// <summary>Перевод строки; при отсутствии перевода возвращается исходный текст.</summary>
     public string T(string? text)
     {
@@ -71,6 +80,7 @@ public sealed class LocalizationService
         if (Language == language) return;
 
         Language = language;
+        MonthPeriod.Culture = DateCulture;
         Save();
 
         if (notify)
@@ -120,6 +130,9 @@ public sealed class LocalizationService
         {
             Language = AppLanguage.Ru;
         }
+
+        // Названия месяцев в списках периодов и календаре — на выбранном языке.
+        MonthPeriod.Culture = DateCulture;
     }
 
     /// <summary>Сохраняет выбранный язык. Ошибки записи не прерывают переключение.</summary>

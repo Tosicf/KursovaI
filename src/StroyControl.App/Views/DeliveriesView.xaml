@@ -72,7 +72,13 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <ComboBox Width="200" Margin="12,0,0,0" ItemsSource="{Binding ProjectFilterOptions}"
-                              SelectedItem="{Binding SelectedProjectFilter, Mode=TwoWay}" />
+                              SelectedItem="{Binding SelectedProjectFilter, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource Translate}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <controls:PeriodPicker DataContext="{Binding Period}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
