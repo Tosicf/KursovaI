@@ -81,7 +81,7 @@ public sealed partial class DeviationsViewModel : ViewModelBase
 
     public bool IsFilteredEmpty => Report is not null && Report.Rows.Count > 0 && VisibleCount == 0;
 
-    public string ScopeName => Report?.ScopeName ?? "Все объекты";
+    public string ScopeName => L.T(Report?.ScopeName ?? "Все объекты");
 
     public string PlannedTotalDisplay => (Report?.PlannedTotal ?? 0m).ToString("N2") + " BYN";
 

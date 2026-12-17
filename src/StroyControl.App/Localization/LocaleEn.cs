@@ -572,5 +572,14 @@ public static class LocaleEn
         ["Все годы"] = "All years",
         ["Все месяцы"] = "All months",
         ["Все объекты"] = "All projects",
+        ["Все категории"] = "All categories",
+        ["Все материалы"] = "All materials",
+        ["Все отклонения"] = "All deviations",
+        ["Ниже минимума"] = "Below minimum",
+        ["Нет на складе"] = "Out of stock",
+        ["Неактивные"] = "Inactive",
+        ["Выберите смету из списка"] = "Select an estimate from the list",
+        ["Смета в архиве: сравнение плана и факта доступно только для просмотра"] = "The estimate is archived: the plan-vs-actual comparison is available for viewing only",
+        ["Переведите смету в работу, чтобы сравнивать план и факт"] = "Move the estimate into work to compare the plan with actuals",
     };
 }
