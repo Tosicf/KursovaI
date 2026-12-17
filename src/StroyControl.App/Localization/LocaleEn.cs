@@ -549,7 +549,7 @@ public static class LocaleEn
         ["Смета в работе: план сравнивается с фактом по актам выполненных работ"] = "Estimate in work: the plan is compared with actuals from work completion acts",
         ["Списания формируются актами выполненных работ: журнал доступен только для просмотра, фильтрации и выгрузки."] = "Write-offs are created by work completion acts: this journal is view-only (browse, filter, export).",
         ["Материалы списываются актом выполненных работ: оформите акт, и расход появится здесь."] = "Materials are written off by a work completion act: create an act and the write-off appears here.",
-        ["Акт учитывает объём работ и списывает материалы со склада: его сумма и есть фактические затраты по смете"] = "The act records the work volume and writes materials off the warehouse: its total is the actual cost of the estimate"
+        ["Акт учитывает объём работ и списывает материалы со склада: его сумма и есть фактические затраты по смете"] = "The act records the work volume and writes materials off the warehouse: its total is the actual cost of the estimate",
         ["{0}, {1}!"] = "{0}, {1}!",
         ["коллега"] = "colleague",
         ["Доброй ночи"] = "Good night",
