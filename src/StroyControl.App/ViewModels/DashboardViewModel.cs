@@ -65,16 +65,18 @@ public sealed partial class DashboardViewModel : ViewModelBase
                 < 18 => "Добрый день",
                 _ => "Добрый вечер"
             };
-            var name = _session.CurrentUser?.DisplayName.Split(' ').Skip(1).FirstOrDefault() ?? "коллега";
-            return $"{hello}, {name}!";
+            var name = _session.CurrentUser?.DisplayName.Split(' ').Skip(1).FirstOrDefault()
+                       ?? L.T("коллега");
+            return L.F("{0}, {1}!", L.T(hello), name);
         }
     }
 
-    public string TodayDisplay => DateTime.Now.ToString("dddd, d MMMM yyyy");
+    public string TodayDisplay =>
+        DateTime.Now.ToString("dddd, d MMMM yyyy", LocalizationService.Instance.DateCulture);
 
     public string DeviationCaption => Data is null
         ? string.Empty
-        : $"факт против сметы: {Data.DeviationDirection}";
+        : L.F("факт против сметы: {0}", L.T(Data.DeviationDirection));
 
     /// <summary>Подпись периода для заголовков блоков панели.</summary>
     public string PeriodCaption => Period.FilterCaption;
@@ -86,8 +88,9 @@ public sealed partial class DashboardViewModel : ViewModelBase
     public string BudgetCaption => Data is null
         ? string.Empty
         : Data.BudgetRowsTotal > Data.ProjectBudgets.Count
-            ? $"{BalanceCaption}: показаны {Data.ProjectBudgets.Count} из {Data.BudgetRowsTotal} объектов, остальные — в разделе «Объекты»"
-            : $"{BalanceCaption}: {Data.BudgetRowsTotal} объектов";
+            ? L.F("{0}: показаны {1} из {2} объектов, остальные — в разделе «Объекты»",
+                  BalanceCaption, Data.ProjectBudgets.Count, Data.BudgetRowsTotal)
+            : L.F("{0}: {1} объектов", BalanceCaption, Data.BudgetRowsTotal);
 
     [ObservableProperty]
     private DashboardData? data;
@@ -109,17 +112,19 @@ public sealed partial class DashboardViewModel : ViewModelBase
 
     public string LowStockCaption => Data is null
         ? string.Empty
-        : $"{Data.LowStockCount} позиций ниже минимального запаса";
+        : L.F("{0} позиций ниже минимального запаса", Data.LowStockCount);
 
-    public string PlannedCaption => $"{BalanceCaption}: план по сметам";
+    public string PlannedCaption => L.F("{0}: план по сметам", BalanceCaption);
 
     public string ActualCaption => Data is null
         ? string.Empty
-        : $"{BalanceCaption}: {Data.DeviationDirection} {Math.Abs(Data.DeviationPercent):N1} % к смете";
+        : L.F("{0}: {1} {2:N1} % к смете", BalanceCaption, L.T(Data.DeviationDirection),
+              Math.Abs(Data.DeviationPercent));
 
     public string MaterialsSummary => Data is null
         ? string.Empty
-        : $"{Data.MaterialsCount} позиций · {Data.UsagesCount} списаний · {Data.DeliveriesCount} поступлений";
+        : L.F("{0} позиций · {1} списаний · {2} поступлений",
+              Data.MaterialsCount, Data.UsagesCount, Data.DeliveriesCount);
 
     /// <summary>Роль может оформлять поступления (Снабженец, Прораб, Администратор, Инженер).</summary>
     public bool CanPurchase => _session.CanEditDeliveries;
@@ -133,7 +138,8 @@ public sealed partial class DashboardViewModel : ViewModelBase
     {
         if (!CanPurchase)
         {
-            _toasts.Info("Недостаточно прав", "Оформлять поступления может снабженец, прораб или администратор.");
+            _toasts.Info(L.T("Недостаточно прав"),
+                L.T("Оформлять поступления может снабженец, прораб или администратор."));
             return;
         }
 
@@ -144,7 +150,8 @@ public sealed partial class DashboardViewModel : ViewModelBase
 
             if (deficit.Count == 0)
             {
-                _toasts.Info("Дефицита нет", "Все материалы обеспечены запасом не ниже минимума.");
+                _toasts.Info(L.T("Дефицита нет"),
+                    L.T("Все материалы обеспечены запасом не ниже минимума."));
                 return;
             }
 
@@ -159,7 +166,8 @@ public sealed partial class DashboardViewModel : ViewModelBase
 
             var saved = await _inventory.CreateDeliveryAsync(delivery);
 
-            _toasts.Success("Поступление оформлено", $"{saved.Number} · {saved.ItemsCount} поз. · {saved.Total:N2} BYN");
+            _toasts.Success(L.T("Поступление оформлено"),
+                L.F("{0} · {1} поз. · {2:N2} BYN", saved.Number, saved.ItemsCount, saved.Total));
             await LoadAsync();
 
             // Счёт-фактура по сохранённой накладной: печать, PDF или закрыть.
@@ -168,7 +176,7 @@ public sealed partial class DashboardViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось оформить поступление", ex.Message);
+            _toasts.Error(L.T("Не удалось оформить поступление"), ex.Message);
         }
     }
 
@@ -187,7 +195,7 @@ public sealed partial class DashboardViewModel : ViewModelBase
             Period.Rebuild(Data.PeriodMonths.Select(m => (DateTime?)m));
 
         if (!ok && ErrorMessage is not null)
-            _toasts.Error("Панель управления", ErrorMessage);
+            _toasts.Error(L.T("Панель управления"), ErrorMessage);
     }
 
     /// <summary>Смена месяца в фильтре перезагружает показатели панели.</summary>

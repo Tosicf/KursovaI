@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Dtos;
 using StroyControl.Core.Services;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels;
 
@@ -79,7 +80,7 @@ public sealed partial class PeriodFilterViewModel : ObservableObject
     public ObservableCollection<PeriodMonthCell> MonthCells { get; } = new();
 
     /// <summary>Год в шапке окна выбора периода: «2026» или «Все годы».</summary>
-    public string YearCaption => SelectedYear?.Year?.ToString() ?? MonthPeriod.AllYearsTitle;
+    public string YearCaption => SelectedYear?.Year?.ToString() ?? L.T(MonthPeriod.AllYearsTitle);
 
     /// <summary>Есть более старый год для перехода стрелкой.</summary>
     public bool CanGoPrevYear => YearIndex(SelectedYear?.Year) is var index && index >= 0 && index + 1 < Years.Count;
@@ -123,7 +124,7 @@ public sealed partial class PeriodFilterViewModel : ObservableObject
             return;
         }
 
-        SelectedMonth = new PeriodOption(year, null, MonthPeriod.AllMonthsTitle);
+        SelectedMonth = new PeriodOption(year, null, L.T(MonthPeriod.AllMonthsTitle));
     }
 
     /// <summary>Подсказка кнопки периода.</summary>

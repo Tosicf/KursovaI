@@ -1,22 +1,22 @@
 '====================================================================
-'  СтройКонтроль - построение UML-модели в Rational Rose
-'  Файл: tools/rose/rose_diagrams.ebs   (кодировка Windows-1251)
-'  Порядок: File -> New или File -> Open (модель открыта), затем
-'           Tools -> Scripts -> Run Script... -> выбрать этот файл.
+'  пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ - пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ UML-пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ Rational Rose
+'  пїЅпїЅпїЅпїЅ: tools/rose/rose_diagrams.ebs   (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ Windows-1251)
+'  пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: File -> New пїЅпїЅпїЅ File -> Open (пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ), пїЅпїЅпїЅпїЅпїЅ
+'           Tools -> Scripts -> Run Script... -> пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ.
 '
-'  Особенности, из-за которых скрипт написан именно так:
-'   1) весь код в одном Sub Main: RoseScript не принимает нетипизированные
-'      параметры процедур (ошибка 28 'Type mismatch in parameter 1');
-'   2) нет типизированных объявлений (As RoseModel и т.п.): часть типов
-'      объектной модели не зарегистрирована (ошибка 77);
-'   3) нет константы vbCrLf: отчёт собирается одной строкой через ' | ';
-'   4) файл в кодировке Windows-1251, иначе Rose показывает русский
-'      текст 'кракозябрами';
-'   5) каждый вызов обёрнут обработкой ошибок, в конце выводится число
-'      вызовов и перечень неудавшихся.
-'  Сначала полезно прогнать tools/rose/rose_probe.ebs.
-'  Версия 4: модель берётся из RoseApp.CurrentModel; свойства ActiveProject
-'  в RoseScript нет (ошибка 57 'is not a property of the object').
+'  пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅ-пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ:
+'   1) пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ Sub Main: RoseScript пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+'      пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ 28 'Type mismatch in parameter 1');
+'   2) пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (As RoseModel пїЅ пїЅ.пїЅ.): пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+'      пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ 77);
+'   3) пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ vbCrLf: пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ ' | ';
+'   4) пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ Windows-1251, пїЅпїЅпїЅпїЅпїЅ Rose пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+'      пїЅпїЅпїЅпїЅпїЅ 'пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ';
+'   5) пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+'      пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
+'  пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ tools/rose/rose_probe.ebs.
+'  пїЅпїЅпїЅпїЅпїЅпїЅ 4: пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ RoseApp.CurrentModel; пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ ActiveProject
+'  пїЅ RoseScript пїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ 57 'is not a property of the object').
 '====================================================================
 
 Sub Main
@@ -34,175 +34,175 @@ Sub Main
     s = ""
     On Error Resume Next
 
-    ' Модель в RoseScript возвращает RoseApp.CurrentModel. Свойства
-    ' ActiveProject нет: имена проверяются по библиотеке типов, и скрипт
-    ' останавливается с ошибкой 57 'ActiveProject is not a property'.
+    ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ RoseScript пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ RoseApp.CurrentModel. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' ActiveProject пїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ, пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ 57 'ActiveProject is not a property'.
     Set model = RoseApp.CurrentModel
     If Err.Number = 0 Then okModel = 1
     If Err.Number <> 0 Then s = s & "CurrentModel: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     If okModel = 0 Then
-        MsgBox "Модель Rose не получена: " & s & "Откройте File -> New (или File -> Open) и запустите скрипт снова.", 16, "СтройКонтроль"
+        MsgBox "пїЅпїЅпїЅпїЅпїЅпїЅ Rose пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & s & "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ File -> New (пїЅпїЅпїЅ File -> Open) пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ.", 16, "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"
         Exit Sub
     End If
 
-    ' ================= 1. Элементы модели =================
-    Set aAdmin = model.AddActor("Администратор"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Администратор: " & Err.Number & " " & Err.Description & " | "
+    ' ================= 1. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ =================
+    Set aAdmin = model.AddActor("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set aPto = model.AddActor("Инженер ПТО"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Инженер ПТО: " & Err.Number & " " & Err.Description & " | "
+    Set aPto = model.AddActor("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set aSup = model.AddActor("Снабженец"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Снабженец: " & Err.Number & " " & Err.Description & " | "
+    Set aSup = model.AddActor("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set aFore = model.AddActor("Прораб"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Прораб: " & Err.Number & " " & Err.Description & " | "
+    Set aFore = model.AddActor("пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set aAcc = model.AddActor("Бухгалтер"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor Бухгалтер: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-
-    Set ucLogin = model.AddUseCase("Войти в систему"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Войти в систему: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucSup = model.AddUseCase("Вести поставщиков"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Вести поставщиков: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucMat = model.AddUseCase("Вести справочник материалов"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Вести справочник материалов: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucEst = model.AddUseCase("Вести сметы и позиции"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Вести сметы и позиции: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucFix = model.AddUseCase("Утвердить смету и ввести в работу"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Утвердить смету и ввести в работу: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucArch = model.AddUseCase("Архивировать смету"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Архивировать смету: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucDeliv = model.AddUseCase("Оформить поступление материалов"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Оформить поступление материалов: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucBuy = model.AddUseCase("Закупить дефицит"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Закупить дефицит: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucAct = model.AddUseCase("Зарегистрировать акт выполненных работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Зарегистрировать акт выполненных работ: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucUse = model.AddUseCase("Смотреть журнал списаний"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Смотреть журнал списаний: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucPrint = model.AddUseCase("Напечатать акт"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Напечатать акт: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucStock = model.AddUseCase("Смотреть остатки и дефицит"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Смотреть остатки и дефицит: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucDev = model.AddUseCase("Анализировать отклонения"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Анализировать отклонения: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucRep = model.AddUseCase("Формировать отчёты и экспорт"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Формировать отчёты и экспорт: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucUser = model.AddUseCase("Управлять пользователями и ролями"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Управлять пользователями и ролями: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucItems = model.AddUseCase("Проверить полноту позиций"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Проверить полноту позиций: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucInWork = model.AddUseCase("Выбрать смету «В работе»"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Выбрать смету «В работе»: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucWriteOff = model.AddUseCase("Списать материалы по акту"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Списать материалы по акту: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set ucCheck = model.AddUseCase("Проверить остаток и дефицит"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase Проверить остаток и дефицит: " & Err.Number & " " & Err.Description & " | "
+    Set aAcc = model.AddActor("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    Set sDraft = model.AddState("Черновик"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState Черновик: " & Err.Number & " " & Err.Description & " | "
+    Set ucLogin = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set sReview = model.AddState("На проверке"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState На проверке: " & Err.Number & " " & Err.Description & " | "
+    Set ucSup = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set sAppr = model.AddState("Утверждена"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState Утверждена: " & Err.Number & " " & Err.Description & " | "
+    Set ucMat = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set sWork = model.AddState("В работе"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState В работе: " & Err.Number & " " & Err.Description & " | "
+    Set ucEst = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set sArch = model.AddState("Архив"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState Архив: " & Err.Number & " " & Err.Description & " | "
+    Set ucFix = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-
-    Set a1 = model.AddActivity("Открыть акт работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Открыть акт работ: " & Err.Number & " " & Err.Description & " | "
+    Set ucArch = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a2 = model.AddActivity("Выбрать смету «В работе»"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Выбрать смету «В работе»: " & Err.Number & " " & Err.Description & " | "
+    Set ucDeliv = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a3 = model.AddActivity("Внести объёмы работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Внести объёмы работ: " & Err.Number & " " & Err.Description & " | "
+    Set ucBuy = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a4 = model.AddActivity("Добавить материалы по смете"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Добавить материалы по смете: " & Err.Number & " " & Err.Description & " | "
+    Set ucAct = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a5 = model.AddActivity("Проверить остаток и цены"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Проверить остаток и цены: " & Err.Number & " " & Err.Description & " | "
+    Set ucUse = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a6 = model.AddActivity("Предупредить о нехватке"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Предупредить о нехватке: " & Err.Number & " " & Err.Description & " | "
+    Set ucPrint = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a7 = model.AddActivity("Рассчитать итоги акта"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Рассчитать итоги акта: " & Err.Number & " " & Err.Description & " | "
+    Set ucStock = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a8 = model.AddActivity("Сохранить акт и списания"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Сохранить акт и списания: " & Err.Number & " " & Err.Description & " | "
+    Set ucDev = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a9 = model.AddActivity("Уменьшить остаток склада"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Уменьшить остаток склада: " & Err.Number & " " & Err.Description & " | "
+    Set ucRep = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a10 = model.AddActivity("Записать движение в журнал"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Записать движение в журнал: " & Err.Number & " " & Err.Description & " | "
+    Set ucUser = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a11 = model.AddActivity("Сформировать печатную форму"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Сформировать печатную форму: " & Err.Number & " " & Err.Description & " | "
+    Set ucItems = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set a12 = model.AddActivity("Подписать и передать акт"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Подписать и передать акт: " & Err.Number & " " & Err.Description & " | "
+    Set ucInWork = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set b1 = model.AddActivity("Выбрать объект и период"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Выбрать объект и период: " & Err.Number & " " & Err.Description & " | "
+    Set ucWriteOff = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    Set b2 = model.AddActivity("Собрать план по сметам"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Собрать план по сметам: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b3 = model.AddActivity("Собрать факт по актам"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Собрать факт по актам: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b4 = model.AddActivity("Рассчитать отклонения"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Рассчитать отклонения: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b5 = model.AddActivity("Классифицировать отклонения"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Классифицировать отклонения: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b6 = model.AddActivity("Показать отчёт и графики"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Показать отчёт и графики: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b7 = model.AddActivity("Проанализировать критические позиции"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Проанализировать критические позиции: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b8 = model.AddActivity("Сформировать XLSX, CSV или PDF"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Сформировать XLSX, CSV или PDF: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b9 = model.AddActivity("Передать отчёт руководителю"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Передать отчёт руководителю: " & Err.Number & " " & Err.Description & " | "
-    Err.Clear
-    Set b10 = model.AddActivity("Записать действие в журнал"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity Записать действие в журнал: " & Err.Number & " " & Err.Description & " | "
+    Set ucCheck = model.AddUseCase("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    ' ================= 2. Диаграмма ВИ: все роли =================
-    Set dUc = model.AddUseCaseDiagram("ВИ - все роли"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCaseDiagram все роли: " & Err.Number & " " & Err.Description & " | "
+    Set sDraft = model.AddState("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddActor aAdmin: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Администратор: " & Err.Number & " " & Err.Description & " | "
+    Set sReview = model.AddState("пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddActor aPto: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Инженер ПТО: " & Err.Number & " " & Err.Description & " | "
+    Set sAppr = model.AddState("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddActor aSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Снабженец: " & Err.Number & " " & Err.Description & " | "
+    Set sWork = model.AddState("пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddActor aFore: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Прораб: " & Err.Number & " " & Err.Description & " | "
+    Set sArch = model.AddState("пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddState пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddActor aAcc: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Бухгалтер: " & Err.Number & " " & Err.Description & " | "
+
+    Set a1 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucLogin: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Войти в систему: " & Err.Number & " " & Err.Description & " | "
+    Set a2 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести поставщиков: " & Err.Number & " " & Err.Description & " | "
+    Set a3 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucMat: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести справочник материалов: " & Err.Number & " " & Err.Description & " | "
+    Set a4 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucEst: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести сметы и позиции: " & Err.Number & " " & Err.Description & " | "
+    Set a5 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucFix: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Утвердить смету и ввести в работу: " & Err.Number & " " & Err.Description & " | "
+    Set a6 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucArch: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Архивировать смету: " & Err.Number & " " & Err.Description & " | "
+    Set a7 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucDeliv: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Оформить поступление материалов: " & Err.Number & " " & Err.Description & " | "
+    Set a8 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucBuy: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Закупить дефицит: " & Err.Number & " " & Err.Description & " | "
+    Set a9 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucAct: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Зарегистрировать акт выполненных работ: " & Err.Number & " " & Err.Description & " | "
+    Set a10 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucUse: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть журнал списаний: " & Err.Number & " " & Err.Description & " | "
+    Set a11 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucPrint: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Напечатать акт: " & Err.Number & " " & Err.Description & " | "
+    Set a12 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucStock: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть остатки и дефицит: " & Err.Number & " " & Err.Description & " | "
+    Set b1 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucDev: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Анализировать отклонения: " & Err.Number & " " & Err.Description & " | "
+    Set b2 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucRep: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Формировать отчёты и экспорт: " & Err.Number & " " & Err.Description & " | "
+    Set b3 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucUser: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Управлять пользователями и ролями: " & Err.Number & " " & Err.Description & " | "
+    Set b4 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucItems: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Проверить полноту позиций: " & Err.Number & " " & Err.Description & " | "
+    Set b5 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucInWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Выбрать смету «В работе»: " & Err.Number & " " & Err.Description & " | "
+    Set b6 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucWriteOff: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Списать материалы по акту: " & Err.Number & " " & Err.Description & " | "
+    Set b7 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dUc.AddUseCase ucCheck: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Проверить остаток и дефицит: " & Err.Number & " " & Err.Description & " | "
+    Set b8 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ XLSX, CSV пїЅпїЅпїЅ PDF"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ XLSX, CSV пїЅпїЅпїЅ PDF: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    Set b9 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    Set b10 = model.AddActivity("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+
+    ' ================= 2. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ: пїЅпїЅпїЅ пїЅпїЅпїЅпїЅ =================
+    Set dUc = model.AddUseCaseDiagram("пїЅпїЅ - пїЅпїЅпїЅ пїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCaseDiagram пїЅпїЅпїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddActor aAdmin: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddActor aPto: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddActor aSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddActor aFore: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddActor aAcc: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucLogin: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucMat: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucEst: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucFix: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucArch: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucDeliv: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucBuy: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucAct: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucUse: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucPrint: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucStock: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucDev: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucRep: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucUser: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucItems: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucInWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucWriteOff: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
+    Err.Clear
+    dUc.AddUseCase ucCheck: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
     Set rel = model.AddAssociation(aAdmin, ucLogin): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aAdmin-ucLogin: " & Err.Number & " " & Err.Description & " | "
@@ -327,32 +327,32 @@ Sub Main
     dUc.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    ' ================= 3. Диаграмма ВИ: снабженец и прораб =================
-    Set dAct = model.AddUseCaseDiagram("ВИ - снабженец и прораб"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCaseDiagram склад: " & Err.Number & " " & Err.Description & " | "
+    ' ================= 3. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ =================
+    Set dAct = model.AddUseCaseDiagram("пїЅпїЅ - пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddUseCaseDiagram пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActor aSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Снабженец: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActor aSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActor aFore: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor Прораб: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActor aFore: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActor пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Вести поставщиков: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucSup: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucDeliv: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Оформить поступление материалов: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucDeliv: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucBuy: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Закупить дефицит: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucBuy: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucAct: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Зарегистрировать акт выполненных работ: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucAct: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucUse: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть журнал списаний: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucUse: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucPrint: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Напечатать акт: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucPrint: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucStock: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Смотреть остатки и дефицит: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucStock: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucCheck: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Проверить остаток и дефицит: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucCheck: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucInWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Выбрать смету «В работе»: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucInWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddUseCase ucWriteOff: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase Списать материалы по акту: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddUseCase ucWriteOff: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddUseCase пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set rel = model.AddAssociation(aSup, ucSup): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddAssociation aSup-ucSup: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -401,100 +401,100 @@ Sub Main
     dAct.AddDependency rel: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddDependency: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    ' ================= 4. Диаграмма состояний сметы =================
-    Set dState = model.AddStatechartDiagram("Состояния сметы"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStatechartDiagram: " & Err.Number & " " & Err.Description & " | "
+    ' ================= 4. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ =================
+    Set dState = model.AddStatechartDiagram("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStatechartDiagram: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dState.AddState sDraft: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState Черновик: " & Err.Number & " " & Err.Description & " | "
+    dState.AddState sDraft: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dState.AddState sReview: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState На проверке: " & Err.Number & " " & Err.Description & " | "
+    dState.AddState sReview: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dState.AddState sAppr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState Утверждена: " & Err.Number & " " & Err.Description & " | "
+    dState.AddState sAppr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dState.AddState sWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState В работе: " & Err.Number & " " & Err.Description & " | "
+    dState.AddState sWork: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dState.AddState sArch: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState Архив: " & Err.Number & " " & Err.Description & " | "
+    dState.AddState sArch: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddState пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sDraft, sReview): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sDraft-sReview: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "передать на проверку": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sReview, sDraft): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sReview-sDraft: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "вернуть на доработку": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sDraft, sAppr): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sDraft-sAppr: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "подтвердить [есть позиции]": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ [пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ]": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sReview, sAppr): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sReview-sAppr: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "подтвердить [есть позиции]": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ [пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ]": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sAppr, sWork): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sAppr-sWork: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "в работу": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sWork, sWork): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sWork-sWork: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "акт работ: факт по позициям": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sAppr, sArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sAppr-sArch: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "в архив": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅ пїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sWork, sArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sWork-sArch: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "в архив": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅ пїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddStateTransition(sArch, sArch): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddStateTransition sArch-sArch: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    tr.Name = "просмотр и отчёты": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
+    tr.Name = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ": If Err.Number <> 0 Then bad = bad + 1: s = s & "transition.Name: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     dState.AddStateTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddStateTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    ' ================= 5. Деятельность: оформление акта работ =================
-    Set dDev = model.AddActivityDiagram("Деятельность - оформление акта работ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivityDiagram акт: " & Err.Number & " " & Err.Description & " | "
+    ' ================= 5. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ =================
+    Set dDev = model.AddActivityDiagram("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ - пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivityDiagram пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a1: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Открыть акт работ: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a1: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a2: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Выбрать смету «В работе»: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a2: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a3: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Внести объёмы работ: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a3: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a4: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Добавить материалы по смете: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a4: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a5: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Проверить остаток и цены: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a5: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a6: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Предупредить о нехватке: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a6: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a7: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Рассчитать итоги акта: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a7: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a8: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Сохранить акт и списания: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a8: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a9: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Уменьшить остаток склада: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a9: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a10: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Записать движение в журнал: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a10: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a11: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Сформировать печатную форму: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a11: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dDev.AddActivity a12: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Подписать и передать акт: " & Err.Number & " " & Err.Description & " | "
+    dDev.AddActivity a12: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddTransition(a1, a2): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition a1-a2: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -545,28 +545,28 @@ Sub Main
     dDev.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    ' ================= 6. Деятельность: анализ отклонений =================
-    Set dAct = model.AddActivityDiagram("Деятельность - анализ отклонений"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivityDiagram отклонения: " & Err.Number & " " & Err.Description & " | "
+    ' ================= 6. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ =================
+    Set dAct = model.AddActivityDiagram("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ - пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddActivityDiagram пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b1: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Выбрать объект и период: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b1: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b2: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Собрать план по сметам: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b2: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b3: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Собрать факт по актам: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b3: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b4: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Рассчитать отклонения: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b4: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b5: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Классифицировать отклонения: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b5: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b6: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Показать отчёт и графики: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b6: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b7: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Проанализировать критические позиции: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b7: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b8: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Сформировать XLSX, CSV или PDF: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b8: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ XLSX, CSV пїЅпїЅпїЅ PDF: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b9: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Передать отчёт руководителю: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b9: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
-    dAct.AddActivity b10: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity Записать действие в журнал: " & Err.Number & " " & Err.Description & " | "
+    dAct.AddActivity b10: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddActivity пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
     Set tr = model.AddTransition(b1, b2): If Err.Number <> 0 Then bad = bad + 1: s = s & "AddTransition b1-b2: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
@@ -605,10 +605,10 @@ Sub Main
     dAct.AddTransition tr: If Err.Number <> 0 Then bad = bad + 1: s = s & "diagram.AddTransition: " & Err.Number & " " & Err.Description & " | "
     Err.Clear
 
-    ' ================= итог =================
+    ' ================= пїЅпїЅпїЅпїЅ =================
     If bad = 0 Then
-        MsgBox "Готово (версия 4). Вызовов: 271, ошибок нет. Диаграммы в браузере: Use Case View и Logical View; раскладка - Format -> Layout Diagram.", 64, "СтройКонтроль"
+        MsgBox "пїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ 4). пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: 271, пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: Use Case View пїЅ Logical View; пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ - Format -> Layout Diagram.", 64, "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"
     Else
-        MsgBox "Вызовов: 271, ошибок: " & bad & ". Что не удалось: " & Left(s, 1500), 48, "СтройКонтроль"
+        MsgBox "пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: 271, пїЅпїЅпїЅпїЅпїЅпїЅ: " & bad & ". пїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: " & Left(s, 1500), 48, "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"
     End If
 End Sub

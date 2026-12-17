@@ -249,6 +249,11 @@ public static class DemoDataSeeder
                 var date = today.AddDays(-part.DaysAgo);
                 if (date < estimate.Date.Date) date = estimate.Date.Date;
 
+                // Завершающий акт всегда попадает в текущий месяц: журнал списаний
+                // за декабрь заполнен с 1-го по 17-е число.
+                if (part.Share != 0.6m && date < MonthStart(today))
+                    date = DayInCurrentMonth(today, documentIndex * 3);
+
                 var completion = new WorkCompletion
                 {
                     EstimateId = estimate.Id,
@@ -336,6 +341,22 @@ public static class DemoDataSeeder
             _ => OverrunCriticalFactors[index % OverrunCriticalFactors.Length]
         };
 
+    /// <summary>Первый день текущего месяца — начало «свежего» периода демо-данных.</summary>
+    private static DateTime MonthStart(DateTime today) => new(today.Year, today.Month, 1);
+
+    /// <summary>
+    /// Дата внутри текущего месяца: от 1-го числа до сегодняшнего дня. Так документы
+    /// декабря распределены по дням (1–17 декабря), а не собраны в одну дату.
+    /// </summary>
+    private static DateTime DayInCurrentMonth(DateTime today, int offset)
+    {
+        var first = MonthStart(today);
+        var span = (today - first).Days;
+        if (span <= 0) return today;
+        var day = first.AddDays(Math.Abs(offset) % (span + 1));
+        return day > today ? today : day;
+    }
+
     private static string YearSuffix(DateTime date) => date.ToString("yy");
 
     /// <summary>
@@ -394,6 +415,56 @@ public static class DemoDataSeeder
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        // Журнал поступлений текущего месяца: в базе, созданной прежней версией сида,
+        // документов за декабрь могло не быть вовсе — добавляем их по дням 1–17 числа.
+        var monthStart = MonthStart(today);
+        var hasMonthReceipts = await db.Deliveries
+            .AnyAsync(d => d.Date >= monthStart && d.Date <= today, cancellationToken);
+
+        if (!hasMonthReceipts)
+        {
+            var suppliers = await db.Suppliers.ToListAsync(cancellationToken);
+            var activeProjects = allProjects
+                .Where(p => p.Status is not ProjectStatus.Completed)
+                .ToList();
+
+            if (suppliers.Count > 0 && activeProjects.Count > 0 && materials.Count > 0)
+            {
+                var usedNumbers = await db.Deliveries
+                    .Select(d => d.Number)
+                    .ToListAsync(cancellationToken);
+                var nextNumber = usedNumbers.Count + 1;
+
+                for (var index = 0; index < 6; index++)
+                {
+                    var material = materials[index % materials.Count];
+                    var project = activeProjects[random.Next(0, activeProjects.Count)];
+                    var date = DayInCurrentMonth(today, index * 3 + 1);
+
+                    db.Deliveries.Add(new Delivery
+                    {
+                        Number = $"ПН-{date:yy}-{nextNumber++:0000}",
+                        Date = date,
+                        SupplierId = material.SupplierId ?? suppliers[0].Id,
+                        ProjectId = project.Id,
+                        InvoiceNumber = $"СФ-{random.Next(100000, 999999)}",
+                        Note = null,
+                        Items =
+                        {
+                            new DeliveryItem
+                            {
+                                MaterialId = material.Id,
+                                Quantity = Math.Round(material.MinStock * (0.8m + (decimal)random.NextDouble() * 1.4m), 3),
+                                UnitPrice = Math.Round(material.Price * (0.98m + (decimal)random.NextDouble() * 0.1m), 2)
+                            }
+                        }
+                    });
+                }
+
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
 
         // Сметы, созданные до появления позиций-работ, содержат только материалы: по ним
         // нельзя оформить акт выполненных работ. Дополняем такие сметы типовыми работами
@@ -1214,7 +1285,11 @@ public static class DemoDataSeeder
         {
             var material = extraMaterials[index];
             var project = activeProjects[random.Next(0, activeProjects.Count)];
-            var date = today.AddDays(-(index * 4 + 2));
+            // Первые поставки — внутри текущего месяца (1–17 декабря), остальные —
+            // в предыдущих месяцах, чтобы у журнала была история.
+            var date = index < 9
+                ? DayInCurrentMonth(today, index * 2 + 1)
+                : today.AddDays(-(index * 4 + 2));
             var quantity = Math.Round(material.MinStock * (0.8m + (decimal)random.NextDouble() * 1.4m), 3);
 
             deliveries.Add(new Delivery

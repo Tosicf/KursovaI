@@ -15,5 +15,6 @@
     <converters:StringEmptyToVisibilityConverter x:Key="EmptyToVisibility" />
     <converters:ProjectStatusToBrushConverter x:Key="ProjectStatusToBrush" />
     <converters:EstimateStatusToBrushConverter x:Key="EstimateStatusToBrush" />
+    <converters:TranslateConverter x:Key="Translate" />
 
 </ResourceDictionary>

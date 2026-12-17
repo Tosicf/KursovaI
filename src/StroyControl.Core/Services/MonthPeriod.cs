@@ -1,3 +1,4 @@
+using System.Globalization;
 using StroyControl.Core.Dtos;
 
 namespace StroyControl.Core.Services;
@@ -42,17 +43,40 @@ public static class MonthPeriod
     public static bool Matches(DateTime date, int? year, int? month) =>
         (year is null || date.Year == year) && (month is null || date.Month == month);
 
+    /// <summary>
+    /// Культура названий месяцев. Оболочка задаёт её при смене языка интерфейса,
+    /// поэтому списки периодов и календарь подписываются на выбранном языке.
+    /// </summary>
+    public static CultureInfo Culture { get; set; } = CultureInfo.GetCultureInfo("ru-RU");
+
     /// <summary>Название месяца по номеру: «Ноябрь».</summary>
-    public static string MonthName(int month) => month is >= 1 and <= 12 ? MonthNames[month - 1] : string.Empty;
+    public static string MonthName(int month)
+    {
+        if (month is < 1 or > 12) return string.Empty;
+        return Culture.Name.StartsWith("ru", StringComparison.Ordinal)
+            ? MonthNames[month - 1]
+            : Capitalize(Culture.DateTimeFormat.GetMonthName(month));
+    }
 
     /// <summary>Короткое название месяца по номеру: «Янв», «Ноя» — для сетки календаря.</summary>
-    public static string ShortName(int month) => month is >= 1 and <= 12 ? ShortMonthNames[month - 1] : string.Empty;
+    public static string ShortName(int month)
+    {
+        if (month is < 1 or > 12) return string.Empty;
+        if (Culture.Name.StartsWith("ru", StringComparison.Ordinal)) return ShortMonthNames[month - 1];
+
+        var shortName = Culture.DateTimeFormat.GetAbbreviatedMonthName(month).TrimEnd('.');
+        var firstWord = shortName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? shortName;
+        return Capitalize(firstWord);
+    }
+
+    private static string Capitalize(string value) =>
+        string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], Culture) + value[1..];
 
     /// <summary>Название месяца с годом: «Ноябрь 2026».</summary>
     public static string Title(DateTime month) => $"{MonthName(Start(month).Month)} {month.Year}";
 
     /// <summary>Короткое название месяца с годом: «Ноя 2026».</summary>
-    public static string ShortTitle(DateTime month) => $"{ShortMonthNames[Start(month).Month - 1]} {month.Year}";
+    public static string ShortTitle(DateTime month) => $"{ShortName(Start(month).Month)} {month.Year}";
 
     /// <summary>
     /// Годы, за которые есть документы, от нового к старому. Будущие годы в список
