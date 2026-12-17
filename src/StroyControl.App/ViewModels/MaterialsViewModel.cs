@@ -156,12 +156,12 @@ public sealed partial class MaterialsViewModel : ViewModelBase
                 : AllCategories;
 
             UpdateStatistics();
-        }, "Не удалось загрузить справочник материалов.");
+        }, L.T("Не удалось загрузить справочник материалов."));
 
         IsBusy = false;
 
         if (!ok && ErrorMessage is not null)
-            _toasts.Error("Материалы", ErrorMessage);
+            _toasts.Error(L.T("Материалы"), ErrorMessage);
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
     {
         if (!CanPurchase)
         {
-            _toasts.Info("Недостаточно прав", "Оформлять поступления может снабженец, прораб или администратор.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Оформлять поступления может снабженец, прораб или администратор."));
             return;
         }
 
@@ -184,7 +184,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
 
             if (deficit.Count == 0)
             {
-                _toasts.Info("Дефицита нет", "Все материалы обеспечены запасом не ниже минимума.");
+                _toasts.Info(L.T("Дефицита нет"), L.T("Все материалы обеспечены запасом не ниже минимума."));
                 return;
             }
 
@@ -199,7 +199,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
 
             var saved = await _inventory.CreateDeliveryAsync(delivery);
 
-            _toasts.Success("Поступление оформлено", $"{saved.Number} · {saved.ItemsCount} поз. · {saved.Total:N2} BYN");
+            _toasts.Success(L.T("Поступление оформлено"), L.F("{0} · {1} поз. · {2:N2} BYN", saved.Number, saved.ItemsCount, saved.Total));
             await LoadAsync();
 
             // Печатаем счёт-фактуру по сохранённой накладной (с наименованиями и поставщиком).
@@ -208,7 +208,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось оформить поступление", ex.Message);
+            _toasts.Error(L.T("Не удалось оформить поступление"), ex.Message);
         }
     }
 
@@ -217,7 +217,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
     {
         if (!CanEdit)
         {
-            _toasts.Info("Недостаточно прав", "Роль «Бухгалтер» работает в режиме просмотра.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Роль «Бухгалтер» работает в режиме просмотра."));
             return;
         }
 
@@ -237,13 +237,13 @@ public sealed partial class MaterialsViewModel : ViewModelBase
             var addedIndex = Items.IndexOf(entity);
             if (addedIndex >= 0) Items[addedIndex] = entity;
 
-            _toasts.Success("Материал добавлен", $"{entity.Name} · {entity.Price:N2} BYN");
+            _toasts.Success(L.T("Материал добавлен"), $"{entity.Name} · {entity.Price:N2} BYN");
         }
         catch (Exception ex)
         {
             Items.Remove(entity);
             UpdateStatistics();
-            _toasts.Error("Не удалось сохранить материал", ex.Message);
+            _toasts.Error(L.T("Не удалось сохранить материал"), ex.Message);
         }
     }
 
@@ -252,7 +252,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
     {
         if (!CanEdit)
         {
-            _toasts.Info("Недостаточно прав", "Роль «Бухгалтер» работает в режиме просмотра.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Роль «Бухгалтер» работает в режиме просмотра."));
             return;
         }
 
@@ -274,13 +274,13 @@ public sealed partial class MaterialsViewModel : ViewModelBase
             updated.Supplier = SupplierOptions.FirstOrDefault(s => s.Id == updated.SupplierId);
             Items[index] = updated;
 
-            _toasts.Success("Изменения сохранены", updated.Name);
+            _toasts.Success(L.T("Изменения сохранены"), updated.Name);
         }
         catch (Exception ex)
         {
             Items[index] = material;
             UpdateStatistics();
-            _toasts.Error("Не удалось изменить материал", ex.Message);
+            _toasts.Error(L.T("Не удалось изменить материал"), ex.Message);
         }
     }
 
@@ -289,16 +289,16 @@ public sealed partial class MaterialsViewModel : ViewModelBase
     {
         if (!CanEdit)
         {
-            _toasts.Info("Недостаточно прав", "Роль «Бухгалтер» работает в режиме просмотра.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Роль «Бухгалтер» работает в режиме просмотра."));
             return;
         }
 
         if (material is null) return;
 
         var confirmed = _dialogs.Confirm(
-            "Удалить материал?",
+            L.T("Удалить материал?"),
             $"Материал «{material.Name}» будет удалён из справочника. Позиции смет и документы, ссылающиеся на него, удалить не позволят.",
-            "Удалить");
+            L.T("Удалить"));
 
         if (!confirmed) return;
 
@@ -309,7 +309,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
         try
         {
             await _materials.DeleteAsync(material.Id);
-            _toasts.Success("Материал удалён", material.Name);
+            _toasts.Success(L.T("Материал удалён"), material.Name);
         }
         catch (Exception ex)
         {
@@ -317,7 +317,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
                 Items.Insert(index, material);
 
             UpdateStatistics();
-            _toasts.Error("Не удалось удалить материал", ex.Message);
+            _toasts.Error(L.T("Не удалось удалить материал"), ex.Message);
         }
     }
 
@@ -345,7 +345,7 @@ public sealed partial class MaterialsViewModel : ViewModelBase
     {
         if (!CanEdit)
         {
-            _toasts.Info("Недостаточно прав", "Изменять минимальный запас может администратор или инженер.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Изменять минимальный запас может администратор или инженер."));
             return;
         }
 
@@ -356,13 +356,13 @@ public sealed partial class MaterialsViewModel : ViewModelBase
 
             if (suggestions.Count == 0)
             {
-                _toasts.Info("Нет данных по сметам", "Ни один материал не встречается в действующих сметах.");
+                _toasts.Info(L.T("Нет данных по сметам"), L.T("Ни один материал не встречается в действующих сметах."));
                 return;
             }
 
             if (changes.Count == 0)
             {
-                _toasts.Info("Пересчёт не нужен", $"Минимальный запас соответствует сметам по {suggestions.Count} материалам.");
+                _toasts.Info(L.T("Пересчёт не нужен"), L.F("Минимальный запас соответствует сметам по {0} материалам.", suggestions.Count));
                 return;
             }
 
@@ -378,15 +378,15 @@ public sealed partial class MaterialsViewModel : ViewModelBase
                 "Обычно запас пересчитывается автоматически при изменении смет — " +
                 "кнопка нужна для разового пересчёта.";
 
-            if (!_dialogs.Confirm("Минимальный запас по сметам", message, "Пересчитать")) return;
+            if (!_dialogs.Confirm(L.T("Минимальный запас по сметам"), message, L.T("Пересчитать"))) return;
 
             var updated = await _minStock.ApplyAsync(changes);
-            _toasts.Success("Минимальный запас обновлён", $"Изменено материалов: {updated}");
+            _toasts.Success(L.T("Минимальный запас обновлён"), L.F("Изменено материалов: {0}", updated));
             await LoadAsync();
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось пересчитать минимальный запас", ex.Message);
+            _toasts.Error(L.T("Не удалось пересчитать минимальный запас"), ex.Message);
         }
     }
 

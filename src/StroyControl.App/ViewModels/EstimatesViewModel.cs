@@ -110,7 +110,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     public bool IsSelectedFixed => SelectedEstimate?.IsFixed == true;
 
     /// <summary>Подсказка о режиме работы с выбранной сметой.</summary>
-    public string StatusHint => SelectedEstimate?.LockDisplay ?? "Выберите смету из списка";
+    public string StatusHint => SelectedEstimate?.LockDisplay ?? L.T("Выберите смету из списка");
 
     /// <summary>Смета передана в работу — план и факт можно сравнивать.</summary>
     public bool IsSelectedInWork => SelectedEstimate?.IsInWork == true;
@@ -237,7 +237,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     public int ItemsCount => Items.Count;
 
     public string SelectionHint => SelectedEstimate is null
-        ? "Выберите смету из списка"
+        ? L.T("Выберите смету из списка")
         : $"{SelectedEstimate.Number} · {SelectedEstimate.ProjectName}";
 
     [ObservableProperty]
@@ -358,12 +358,12 @@ public sealed partial class EstimatesViewModel : ViewModelBase
             }
 
             ApplyFilter();
-        }, "Не удалось загрузить сметы.");
+        }, L.T("Не удалось загрузить сметы."));
 
         IsBusy = false;
 
         if (!ok && ErrorMessage is not null)
-            _toasts.Error("Сметы", ErrorMessage);
+            _toasts.Error(L.T("Сметы"), ErrorMessage);
     }
 
     [RelayCommand]
@@ -371,13 +371,13 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     {
         if (!CanEdit)
         {
-            _toasts.Info("Недостаточно прав", "Текущая роль работает в режиме просмотра.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Текущая роль работает в режиме просмотра."));
             return;
         }
 
         if (Projects.Count == 0)
         {
-            _toasts.Error("Нет объектов", "Сначала создайте строительный объект на странице «Объекты».");
+            _toasts.Error(L.T("Нет объектов"), L.T("Сначала создайте строительный объект на странице «Объекты»."));
             return;
         }
 
@@ -397,14 +397,14 @@ public sealed partial class EstimatesViewModel : ViewModelBase
             entity.Project = Projects.FirstOrDefault(p => p.Id == entity.ProjectId);
             ApplyFilter();
 
-            _toasts.Success("Смета создана", $"{entity.Number} · {entity.Name}");
+            _toasts.Success(L.T("Смета создана"), $"{entity.Number} · {entity.Name}");
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
             Estimates.Remove(entity);
             ApplyFilter();
-            _toasts.Error("Не удалось создать смету", ex.Message);
+            _toasts.Error(L.T("Не удалось создать смету"), ex.Message);
         }
     }
 
@@ -415,7 +415,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (!estimate.IsEditable)
         {
-            _toasts.Info("Смета зафиксирована", estimate.LockDisplay);
+            _toasts.Info(L.T("Смета зафиксирована"), estimate.LockDisplay);
             return;
         }
 
@@ -443,14 +443,14 @@ public sealed partial class EstimatesViewModel : ViewModelBase
             updated.Project = Projects.FirstOrDefault(p => p.Id == updated.ProjectId);
             ApplyFilter();
 
-            _toasts.Success("Смета обновлена", updated.Number);
+            _toasts.Success(L.T("Смета обновлена"), updated.Number);
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
             Estimates[index] = estimate;
             ApplyFilter();
-            _toasts.Error("Не удалось изменить смету", ex.Message);
+            _toasts.Error(L.T("Не удалось изменить смету"), ex.Message);
         }
     }
 
@@ -461,14 +461,14 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (!estimate.IsEditable)
         {
-            _toasts.Info("Удаление запрещено", "Удалить можно только черновик: подтверждённая смета хранит историю плана.");
+            _toasts.Info(L.T("Удаление запрещено"), L.T("Удалить можно только черновик: подтверждённая смета хранит историю плана."));
             return;
         }
 
         var confirmed = _dialogs.Confirm(
-            "Удалить смету?",
+            L.T("Удалить смету?"),
             $"Смета «{estimate.Number} · {estimate.Name}» и все её позиции будут удалены. Действие необратимо.",
-            "Удалить смету");
+            L.T("Удалить смету"));
 
         if (!confirmed) return;
 
@@ -482,7 +482,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         try
         {
             await _estimates.DeleteAsync(estimate.Id);
-            _toasts.Success("Смета удалена", estimate.Number);
+            _toasts.Success(L.T("Смета удалена"), estimate.Number);
             await SyncMinStockAsync();
         }
         catch (Exception ex)
@@ -491,7 +491,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
                 Estimates.Insert(index, estimate);
 
             ApplyFilter();
-            _toasts.Error("Не удалось удалить смету", ex.Message);
+            _toasts.Error(L.T("Не удалось удалить смету"), ex.Message);
         }
     }
 
@@ -610,13 +610,13 @@ public sealed partial class EstimatesViewModel : ViewModelBase
     {
         if (SelectedEstimate is null)
         {
-            _toasts.Info("Смета не выбрана", "Выберите смету из списка слева.");
+            _toasts.Info(L.T("Смета не выбрана"), L.T("Выберите смету из списка слева."));
             return;
         }
 
         if (!CanViewReport)
         {
-            _toasts.Info("Недостаточно прав", "Отчёт доступен ролям с доступом к финансовым показателям.");
+            _toasts.Info(L.T("Недостаточно прав"), L.T("Отчёт доступен ролям с доступом к финансовым показателям."));
             return;
         }
 
@@ -630,7 +630,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (!CanEditSelected)
         {
-            _toasts.Info("Смета зафиксирована", SelectedEstimate.LockDisplay);
+            _toasts.Info(L.T("Смета зафиксирована"), SelectedEstimate.LockDisplay);
             return;
         }
 
@@ -638,7 +638,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (Materials.Count == 0)
         {
-            _toasts.Error("Нет материалов", "Справочник материалов пуст — добавьте материалы.");
+            _toasts.Error(L.T("Нет материалов"), L.T("Справочник материалов пуст — добавьте материалы."));
             return;
         }
 
@@ -657,14 +657,14 @@ public sealed partial class EstimatesViewModel : ViewModelBase
             saved.Material = entity.Material;
             SelectedEstimate?.Items.Add(saved);
             UpdateTotals();
-            _toasts.Success("Позиция добавлена", $"{entity.MaterialName} · {entity.PlannedCost:N2} BYN");
+            _toasts.Success(L.T("Позиция добавлена"), $"{entity.MaterialName} · {entity.PlannedCost:N2} BYN");
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
             Items.Remove(entity);
             UpdateTotals();
-            _toasts.Error("Не удалось добавить позицию", ex.Message);
+            _toasts.Error(L.T("Не удалось добавить позицию"), ex.Message);
         }
     }
 
@@ -675,7 +675,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (!CanEditSelected)
         {
-            _toasts.Info("Смета зафиксирована", SelectedEstimate.LockDisplay);
+            _toasts.Info(L.T("Смета зафиксирована"), SelectedEstimate.LockDisplay);
             return;
         }
 
@@ -695,14 +695,14 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         try
         {
             await _estimates.UpdateItemAsync(updated);
-            _toasts.Success("Позиция обновлена", updated.MaterialName);
+            _toasts.Success(L.T("Позиция обновлена"), updated.MaterialName);
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
             Items[index] = item;
             UpdateTotals();
-            _toasts.Error("Не удалось изменить позицию", ex.Message);
+            _toasts.Error(L.T("Не удалось изменить позицию"), ex.Message);
         }
     }
 
@@ -713,14 +713,14 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (!CanEditSelected)
         {
-            _toasts.Info("Смета зафиксирована", SelectedEstimate?.LockDisplay ?? "Изменения запрещены");
+            _toasts.Info(L.T("Смета зафиксирована"), SelectedEstimate?.LockDisplay ?? L.T("Изменения запрещены"));
             return;
         }
 
         var confirmed = _dialogs.Confirm(
-            "Удалить позицию сметы?",
+            L.T("Удалить позицию сметы?"),
             $"Позиция «{item.MaterialName}» будет удалена из сметы {SelectedEstimate?.Number}.",
-            "Удалить позицию");
+            L.T("Удалить позицию"));
 
         if (!confirmed) return;
 
@@ -731,7 +731,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         try
         {
             await _estimates.DeleteItemAsync(item.Id);
-            _toasts.Success("Позиция удалена", item.MaterialName);
+            _toasts.Success(L.T("Позиция удалена"), item.MaterialName);
             await SyncMinStockAsync();
         }
         catch (Exception ex)
@@ -740,7 +740,7 @@ public sealed partial class EstimatesViewModel : ViewModelBase
                 Items.Insert(index, item);
 
             UpdateTotals();
-            _toasts.Error("Не удалось удалить позицию", ex.Message);
+            _toasts.Error(L.T("Не удалось удалить позицию"), ex.Message);
         }
     }
 
@@ -755,22 +755,22 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (!SelectedEstimate.IsEditable)
         {
-            _toasts.Info("Смета уже зафиксирована", SelectedEstimate.LockDisplay);
+            _toasts.Info(L.T("Смета уже зафиксирована"), SelectedEstimate.LockDisplay);
             return;
         }
 
         if (Items.Count == 0)
         {
-            _toasts.Error("Пустая смета", "Добавьте хотя бы одну позицию — подтверждать нечего.");
+            _toasts.Error(L.T("Пустая смета"), L.T("Добавьте хотя бы одну позицию — подтверждать нечего."));
             return;
         }
 
         var confirmed = _dialogs.Confirm(
-            "Подтвердить смету?",
+            L.T("Подтвердить смету?"),
             $"Смета «{SelectedEstimate.Number} · {SelectedEstimate.Name}» будет зафиксирована: "
             + "изменить реквизиты, позиции и суммы станет нельзя, удалить её тоже нельзя. "
-            + "Отменить подтверждение невозможно.",
-            "Подтвердить смету");
+            + L.T("Отменить подтверждение невозможно."),
+            L.T("Подтвердить смету"));
 
         if (!confirmed) return;
 
@@ -779,13 +779,13 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         try
         {
             await _estimates.ConfirmAsync(SelectedEstimate.Id);
-            _toasts.Success("Смета подтверждена", $"{number}: состав и суммы зафиксированы");
+            _toasts.Success(L.T("Смета подтверждена"), L.F("{0}: состав и суммы зафиксированы", number));
             await LoadAsync();
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось подтвердить смету", ex.Message);
+            _toasts.Error(L.T("Не удалось подтвердить смету"), ex.Message);
         }
     }
 
@@ -800,17 +800,17 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (SelectedEstimate.Status != EstimateStatus.Approved)
         {
-            _toasts.Info("Смета не утверждена",
-                "В работу отправляется только утверждённая смета. Сначала нажмите «Подтвердить».");
+            _toasts.Info(L.T("Смета не утверждена"),
+                L.T("В работу отправляется только утверждённая смета. Сначала нажмите «Подтвердить»."));
             return;
         }
 
         var confirmed = _dialogs.Confirm(
-            "Отправить смету в работу?",
+            L.T("Отправить смету в работу?"),
             $"Смета «{SelectedEstimate.Number} · {SelectedEstimate.Name}» переходит в состояние «В работе»: "
             + "план остаётся зафиксированным, а фактические затраты будут собираться по актам списания "
             + "и сравниваться с планом. Вернуть смету в черновик нельзя.",
-            "В работу");
+            L.T("В работу"));
 
         if (!confirmed) return;
 
@@ -819,13 +819,13 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         try
         {
             await _estimates.StartWorkAsync(SelectedEstimate.Id);
-            _toasts.Success("Смета в работе", $"{number}: план сравнивается с фактом по актам списания");
+            _toasts.Success(L.T("Смета в работе"), L.F("{0}: план сравнивается с фактом по актам списания", number));
             await LoadAsync();
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось отправить смету в работу", ex.Message);
+            _toasts.Error(L.T("Не удалось отправить смету в работу"), ex.Message);
         }
     }
 
@@ -837,16 +837,16 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
         if (SelectedEstimate.Status is not (EstimateStatus.Approved or EstimateStatus.InWork))
         {
-            _toasts.Info("Сначала подтвердите смету",
-                "В архив отправляется только утверждённая смета — так сохраняется история плана.");
+            _toasts.Info(L.T("Сначала подтвердите смету"),
+                L.T("В архив отправляется только утверждённая смета — так сохраняется история плана."));
             return;
         }
 
         var confirmed = _dialogs.Confirm(
-            "Отправить смету в архив?",
+            L.T("Отправить смету в архив?"),
             $"Смета «{SelectedEstimate.Number} · {SelectedEstimate.Name}» завершена и будет перенесена "
             + "во вкладку «Архив». В работе со сметами она больше не участвует; вернуть её нельзя.",
-            "В архив");
+            L.T("В архив"));
 
         if (!confirmed) return;
 
@@ -855,13 +855,13 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         try
         {
             await _estimates.ArchiveAsync(SelectedEstimate.Id);
-            _toasts.Success("Смета в архиве", $"{number}: перенесена во вкладку «Архив»");
+            _toasts.Success(L.T("Смета в архиве"), L.F("{0}: перенесена во вкладку «Архив»", number));
             await LoadAsync();
             await SyncMinStockAsync();
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось отправить смету в архив", ex.Message);
+            _toasts.Error(L.T("Не удалось отправить смету в архив"), ex.Message);
         }
     }
 
@@ -876,11 +876,11 @@ public sealed partial class EstimatesViewModel : ViewModelBase
         {
             var updated = await _minStock.RecalculateAsync();
             if (updated > 0)
-                _toasts.Info("Минимальный запас пересчитан", $"Обновлено материалов: {updated}");
+                _toasts.Info(L.T("Минимальный запас пересчитан"), L.F("Обновлено материалов: {0}", updated));
         }
         catch (Exception ex)
         {
-            _toasts.Error("Не удалось пересчитать минимальный запас", ex.Message);
+            _toasts.Error(L.T("Не удалось пересчитать минимальный запас"), ex.Message);
         }
     }
 
