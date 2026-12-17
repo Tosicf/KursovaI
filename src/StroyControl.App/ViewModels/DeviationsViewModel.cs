@@ -112,13 +112,13 @@ public sealed partial class DeviationsViewModel : ViewModelBase
 
     public int PositionsCount => Report?.Rows.Count ?? 0;
 
-    public string SeverityDisplay => Report?.Severity.ToDisplayName() ?? "Нет данных";
+    public string SeverityDisplay => Report?.Severity.ToDisplayName() ?? L.T("Нет данных");
 
     public DeviationSeverity Severity => Report?.Severity ?? DeviationSeverity.Normal;
 
     public string RowsSummary => Report is null
         ? string.Empty
-        : $"показано {VisibleCount} из {Report.Rows.Count} позиций";
+        : L.F("показано {0} из {1} позиций", VisibleCount, Report.Rows.Count);
 
     [ObservableProperty]
     private DeviationReport? report;
@@ -225,12 +225,12 @@ public sealed partial class DeviationsViewModel : ViewModelBase
 
             Report = await _deviationService.BuildReportAsync(SelectedProject?.Id);
             _initialized = true;
-        }, "Не удалось построить отчёт об отклонениях.");
+        }, L.T("Не удалось построить отчёт об отклонениях."));
 
         IsBusy = false;
 
         if (!ok && ErrorMessage is not null)
-            _toasts.Error("Анализ отклонений", ErrorMessage);
+            _toasts.Error(L.T("Анализ отклонений"), ErrorMessage);
     }
 
     /// <summary>
@@ -258,7 +258,7 @@ public sealed partial class DeviationsViewModel : ViewModelBase
     {
         if (Report is null || Report.Rows.Count == 0)
         {
-            _toasts.Info("Отчёт пуст", "Нет позиций для формирования отчёта.");
+            _toasts.Info(L.T("Отчёт пуст"), L.T("Нет позиций для формирования отчёта."));
             return;
         }
 
@@ -271,7 +271,7 @@ public sealed partial class DeviationsViewModel : ViewModelBase
         if (Report is null) return;
 
         var path = _dialogs.SaveFile(
-            "Сохранить отчёт об отклонениях",
+            L.T("Сохранить отчёт об отклонениях"),
             _exporter.DefaultFileName(Report),
             "CSV-файл (*.csv)|*.csv|Все файлы (*.*)|*.*");
 
@@ -279,12 +279,12 @@ public sealed partial class DeviationsViewModel : ViewModelBase
 
         var ok = await ExecuteAsync(
             () => _exporter.ExportDeviationReportAsync(Report, path),
-            "Не удалось сохранить отчёт.");
+            L.T("Не удалось сохранить отчёт."));
 
         if (ok)
-            _toasts.Success("Отчёт сохранён", System.IO.Path.GetFileName(path));
+            _toasts.Success(L.T("Отчёт сохранён"), System.IO.Path.GetFileName(path));
         else if (ErrorMessage is not null)
-            _toasts.Error("Экспорт", ErrorMessage);
+            _toasts.Error(L.T("Экспорт"), ErrorMessage);
     }
 
     [RelayCommand]
@@ -293,7 +293,7 @@ public sealed partial class DeviationsViewModel : ViewModelBase
         if (Report is null) return;
 
         var path = _dialogs.SaveFile(
-            "Сохранить отчёт об отклонениях в Excel",
+            L.T("Сохранить отчёт об отклонениях в Excel"),
             _reportExporter.DefaultFileName(Report, "xlsx"),
             "Книга Excel (*.xlsx)|*.xlsx|Все файлы (*.*)|*.*");
 
@@ -301,12 +301,12 @@ public sealed partial class DeviationsViewModel : ViewModelBase
 
         var ok = await ExecuteAsync(
             () => _reportExporter.ExportXlsxAsync(Report, path),
-            "Не удалось сохранить отчёт в Excel.");
+            L.T("Не удалось сохранить отчёт в Excel."));
 
         if (ok)
-            _toasts.Success("Отчёт сохранён", System.IO.Path.GetFileName(path));
+            _toasts.Success(L.T("Отчёт сохранён"), System.IO.Path.GetFileName(path));
         else if (ErrorMessage is not null)
-            _toasts.Error("Экспорт", ErrorMessage);
+            _toasts.Error(L.T("Экспорт"), ErrorMessage);
     }
 
     [RelayCommand]
@@ -314,12 +314,12 @@ public sealed partial class DeviationsViewModel : ViewModelBase
     {
         if (Report is null || Report.Rows.Count == 0)
         {
-            _toasts.Info("Отчёт пуст", "Нет позиций для формирования отчёта.");
+            _toasts.Info(L.T("Отчёт пуст"), L.T("Нет позиций для формирования отчёта."));
             return;
         }
 
         var path = _dialogs.SaveFile(
-            "Сохранить отчёт об отклонениях в PDF",
+            L.T("Сохранить отчёт об отклонениях в PDF"),
             _reportExporter.DefaultFileName(Report, "pdf"),
             "Файл PDF (*.pdf)|*.pdf|Все файлы (*.*)|*.*");
 
@@ -328,9 +328,9 @@ public sealed partial class DeviationsViewModel : ViewModelBase
         var document = StroyControl.App.Views.Reports.DeviationReportDocument.Build(Report);
 
         if (PdfExporter.TryExport(document, path, out var error))
-            _toasts.Success("PDF сохранён", System.IO.Path.GetFileName(path));
+            _toasts.Success(L.T("PDF сохранён"), System.IO.Path.GetFileName(path));
         else
-            _toasts.Error("Не удалось сохранить PDF", error ?? "Неизвестная ошибка.");
+            _toasts.Error(L.T("Не удалось сохранить PDF"), error ?? L.T("Неизвестная ошибка."));
     }
 
     private async Task ReloadReportAsync()
@@ -340,11 +340,11 @@ public sealed partial class DeviationsViewModel : ViewModelBase
         IsBusy = true;
         var ok = await ExecuteAsync(
             async () => Report = await _deviationService.BuildReportAsync(SelectedProject?.Id),
-            "Не удалось обновить отчёт.");
+            L.T("Не удалось обновить отчёт."));
         IsBusy = false;
 
         if (!ok && ErrorMessage is not null)
-            _toasts.Error("Анализ отклонений", ErrorMessage);
+            _toasts.Error(L.T("Анализ отклонений"), ErrorMessage);
     }
 
     private bool FilterRow(object item)
