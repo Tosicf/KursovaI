@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -20,7 +21,7 @@ public sealed partial class SupplierEditorViewModel : EditorViewModelBase
         Note = source?.Note;
     }
 
-    public override string Title => _source is null ? "Новый поставщик" : "Редактирование поставщика";
+    public override string Title => _source is null ? L.T("Новый поставщик") : L.T("Редактирование поставщика");
 
     [ObservableProperty]
     private string name;
@@ -48,9 +49,9 @@ public sealed partial class SupplierEditorViewModel : EditorViewModelBase
 
     protected override string? Validate()
     {
-        if (string.IsNullOrWhiteSpace(Name)) return "Укажите наименование поставщика.";
-        if (Rating is < 1 or > 5) return "Надёжность оценивается от 1 до 5.";
-        if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@')) return "Проверьте адрес электронной почты.";
+        if (string.IsNullOrWhiteSpace(Name)) return L.T("Укажите наименование поставщика.");
+        if (Rating is < 1 or > 5) return L.T("Надёжность оценивается от 1 до 5.");
+        if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@')) return L.T("Проверьте адрес электронной почты.");
         return null;
     }
 

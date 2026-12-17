@@ -119,7 +119,7 @@
                               Margin="0,0,14,14" MinWidth="250" />
 
             <controls:KpiCard Title="{loc:Tr 'Фактические затраты'}" Value="{Binding ActualTotalDisplay}"
-                              Caption="{Binding PositionsCount, StringFormat=позиций в отчёте: {0}}"
+                              Caption="{Binding PositionsCount, Converter={StaticResource Format}, ConverterParameter='позиций в отчёте: {0}'}"
                               Icon="{StaticResource IconWallet}"
                               Accent="{DynamicResource WarningBrush}" IconBackground="{DynamicResource WarningSoftBrush}"
                               Margin="0,0,14,14" MinWidth="250" />
@@ -131,7 +131,7 @@
                               Margin="0,0,14,14" MinWidth="230" />
 
             <controls:KpiCard Title="{loc:Tr 'Критичных позиций'}" Value="{Binding CriticalCount}"
-                              Caption="{Binding OverrunCount, StringFormat=с перерасходом: {0}}"
+                              Caption="{Binding OverrunCount, Converter={StaticResource Format}, ConverterParameter='с перерасходом: {0}'}"
                               Icon="{StaticResource IconAlert}"
                               Accent="{DynamicResource InfoBrush}" IconBackground="{DynamicResource InfoSoftBrush}"
                               Margin="0,0,14,14" MinWidth="230" />
@@ -186,7 +186,7 @@
                 <Border Grid.Column="3" Style="{StaticResource Badge}" VerticalAlignment="Bottom" Margin="0,0,0,8"
                         Padding="12,5"
                         Background="{Binding Severity, Converter={StaticResource SeverityToBrush}, ConverterParameter=background}">
-                    <TextBlock Text="{Binding SeverityDisplay, StringFormat=Сводная оценка: {0}}" FontSize="11" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding SeverityDisplay, Converter={StaticResource Format}, ConverterParameter='Сводная оценка: {0}'}" FontSize="11" FontWeight="SemiBold"
                                Foreground="{Binding Severity, Converter={StaticResource SeverityToBrush}}" />
                 </Border>
             </Grid>
@@ -228,7 +228,7 @@
                                                        Margin="8,0,0,0" VerticalAlignment="Center" />
                                             <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="10,0,0,0"
                                                        VerticalAlignment="Center"
-                                                       Text="{Binding ItemCount, StringFormat='позиций: {0}'}" />
+                                                       Text="{Binding ItemCount, Converter={StaticResource Format}, ConverterParameter='позиций: {0}'}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StroyControl.Core.Dtos;
 using StroyControl.Core.Entities;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -73,7 +74,7 @@ public sealed partial class DeliveryEditorViewModel : EditorViewModelBase
         }
     }
 
-    public override string Title => _source is null ? "Новое поступление материалов" : "Поступление материалов";
+    public override string Title => _source is null ? L.T("Новое поступление материалов") : L.T("Поступление материалов");
 
 
     public override double PreferredWidth => 920;
@@ -156,17 +157,17 @@ public sealed partial class DeliveryEditorViewModel : EditorViewModelBase
 
     protected override string? Validate()
     {
-        if (string.IsNullOrWhiteSpace(Number)) return "Укажите номер приходной накладной.";
-        if (Date.Date > MaxDate) return "Дата поступления не может быть в будущем.";
-        if (SelectedSupplier is null) return "Выберите поставщика.";
+        if (string.IsNullOrWhiteSpace(Number)) return L.T("Укажите номер приходной накладной.");
+        if (Date.Date > MaxDate) return L.T("Дата поступления не может быть в будущем.");
+        if (SelectedSupplier is null) return L.T("Выберите поставщика.");
         if (!Items.Any(i => i.Material is not null && i.Quantity > 0m))
-            return "Добавьте хотя бы одну строку: материал и количество больше нуля.";
+            return L.T("Добавьте хотя бы одну строку: материал и количество больше нуля.");
 
         if (Items.Any(i => i.Material is not null && i.Quantity <= 0m))
-            return "Количество в каждой строке должно быть больше нуля.";
+            return L.T("Количество в каждой строке должно быть больше нуля.");
 
         if (Items.Any(i => i.Material is not null && i.UnitPrice < 0m))
-            return "Цена не может быть отрицательной.";
+            return L.T("Цена не может быть отрицательной.");
 
         return null;
     }

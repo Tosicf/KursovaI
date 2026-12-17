@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
 using StroyControl.Core.Enums;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -23,7 +24,7 @@ public sealed partial class EstimateEditorViewModel : EditorViewModelBase
         LaborSharePercent = source?.LaborSharePercent ?? 35m;
     }
 
-    public override string Title => _source is null ? "Новая смета" : "Редактирование сметы";
+    public override string Title => _source is null ? L.T("Новая смета") : L.T("Редактирование сметы");
 
     public IReadOnlyList<Project> Projects { get; }
 
@@ -57,13 +58,13 @@ public sealed partial class EstimateEditorViewModel : EditorViewModelBase
 
     protected override string? Validate()
     {
-        if (string.IsNullOrWhiteSpace(Number)) return "Укажите номер сметы.";
-        if (string.IsNullOrWhiteSpace(Name)) return "Укажите наименование сметы.";
-        if (SelectedProject is null) return "Выберите строительный объект.";
-        if (Date.Date > MaxDate) return "Дата сметы не может быть в будущем.";
-        if (MarkupPercent is < 0m or > 100m) return "Наценка должна быть в пределах 0–100 %.";
-        if (ProfitPercent is < 0m or > 100m) return "Прибыль должна быть в пределах 0–100 %.";
-        if (LaborSharePercent is < 0m or > 100m) return "Доля зарплаты рабочих должна быть в пределах 0–100 %.";
+        if (string.IsNullOrWhiteSpace(Number)) return L.T("Укажите номер сметы.");
+        if (string.IsNullOrWhiteSpace(Name)) return L.T("Укажите наименование сметы.");
+        if (SelectedProject is null) return L.T("Выберите строительный объект.");
+        if (Date.Date > MaxDate) return L.T("Дата сметы не может быть в будущем.");
+        if (MarkupPercent is < 0m or > 100m) return L.T("Наценка должна быть в пределах 0–100 %.");
+        if (ProfitPercent is < 0m or > 100m) return L.T("Прибыль должна быть в пределах 0–100 %.");
+        if (LaborSharePercent is < 0m or > 100m) return L.T("Доля зарплаты рабочих должна быть в пределах 0–100 %.");
         return null;
     }
 

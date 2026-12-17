@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -21,7 +22,7 @@ public sealed partial class EstimateItemEditorViewModel : EditorViewModelBase
         WorkName = source?.WorkName ?? string.Empty;
         WorkUnit = string.IsNullOrWhiteSpace(source?.WorkUnit) ? "м2" : source!.WorkUnit;
         SelectedMaterial = materials.FirstOrDefault(m => m.Id == source?.MaterialId) ?? materials.FirstOrDefault();
-        Section = source?.Section ?? "Общестроительные работы";
+        Section = source?.Section ?? L.T("Общестроительные работы");
         PlannedQuantity = source?.PlannedQuantity ?? 0m;
         PlannedUnitPrice = source?.PlannedUnitPrice ?? SelectedMaterial?.Price ?? 0m;
         Note = source?.Note;
@@ -31,7 +32,7 @@ public sealed partial class EstimateItemEditorViewModel : EditorViewModelBase
 
     private bool _initializing = true;
 
-    public override string Title => _source is null ? "Новая позиция сметы" : "Редактирование позиции сметы";
+    public override string Title => L.T(_source is null ? "Новая позиция сметы" : "Редактирование позиции сметы");
 
     public int EstimateId { get; }
 
@@ -67,20 +68,20 @@ public sealed partial class EstimateItemEditorViewModel : EditorViewModelBase
         : SelectedMaterial?.UnitDisplay ?? string.Empty;
 
     public string StockHint => IsWork
-        ? "Работа не списывается со склада — остаток не учитывается."
+        ? L.T("Работа не списывается со склада — остаток не учитывается.")
         : SelectedMaterial is null
             ? string.Empty
-            : $"Остаток на складе: {SelectedMaterial.StockDisplay}";
+            : L.F("Остаток на складе: {0}", SelectedMaterial.StockDisplay);
 
     public string CataloguePriceHint => IsWork
         ? string.Empty
         : PlannedUnitPrice > 0m
-            ? $"Цена из справочника: {PlannedUnitPrice:N2} BYN за {UnitDisplay}"
+            ? L.F("Цена из справочника: {0:N2} BYN за {1}", PlannedUnitPrice, UnitDisplay)
             : string.Empty;
 
     public decimal PlannedCost => PlannedQuantity * PlannedUnitPrice;
 
-    public string KindDisplay => IsWork ? "Работа" : "Материал";
+    public string KindDisplay => IsWork ? L.T("Работа") : L.T("Материал");
 
     partial void OnIsWorkChanged(bool value)
     {
@@ -126,16 +127,16 @@ public sealed partial class EstimateItemEditorViewModel : EditorViewModelBase
     {
         if (IsWork)
         {
-            if (string.IsNullOrWhiteSpace(WorkName)) return "Укажите наименование работы.";
-            if (string.IsNullOrWhiteSpace(WorkUnit)) return "Укажите единицу измерения работы (м2, м.п., шт).";
+            if (string.IsNullOrWhiteSpace(WorkName)) return L.T("Укажите наименование работы.");
+            if (string.IsNullOrWhiteSpace(WorkUnit)) return L.T("Укажите единицу измерения работы (м2, м.п., шт).");
         }
         else if (SelectedMaterial is null)
         {
-            return "Выберите материал.";
+            return L.T("Выберите материал.");
         }
 
-        if (PlannedQuantity <= 0m) return "Плановое количество должно быть больше нуля.";
-        if (PlannedUnitPrice <= 0m) return "Плановая цена должна быть больше нуля.";
+        if (PlannedQuantity <= 0m) return L.T("Плановое количество должно быть больше нуля.");
+        if (PlannedUnitPrice <= 0m) return L.T("Плановая цена должна быть больше нуля.");
         return null;
     }
 

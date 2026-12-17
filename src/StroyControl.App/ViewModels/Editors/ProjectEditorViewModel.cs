@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
 using StroyControl.Core.Enums;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -25,7 +26,7 @@ public sealed partial class ProjectEditorViewModel : EditorViewModelBase
         Note = source?.Note;
     }
 
-    public override string Title => _source is null ? "Новый строительный объект" : "Редактирование объекта";
+    public override string Title => _source is null ? L.T("Новый строительный объект") : L.T("Редактирование объекта");
 
     public IReadOnlyList<EnumOption<ProjectStatus>> Statuses { get; } = EnumExtensions.ToOptions<ProjectStatus>();
 
@@ -68,12 +69,12 @@ public sealed partial class ProjectEditorViewModel : EditorViewModelBase
 
     protected override string? Validate()
     {
-        if (string.IsNullOrWhiteSpace(Code)) return "Укажите шифр объекта.";
-        if (string.IsNullOrWhiteSpace(Name)) return "Укажите наименование объекта.";
-        if (ContractSum < 0m) return "Договорная стоимость не может быть отрицательной.";
-        if (TotalArea < 0m) return "Площадь строения не может быть отрицательной.";
-        if (PlannedEndDate <= StartDate) return "Плановая дата окончания должна быть позже даты начала.";
-        if (ProgressPercent is < 0 or > 100) return "Готовность объекта — от 0 до 100 %.";
+        if (string.IsNullOrWhiteSpace(Code)) return L.T("Укажите шифр объекта.");
+        if (string.IsNullOrWhiteSpace(Name)) return L.T("Укажите наименование объекта.");
+        if (ContractSum < 0m) return L.T("Договорная стоимость не может быть отрицательной.");
+        if (TotalArea < 0m) return L.T("Площадь строения не может быть отрицательной.");
+        if (PlannedEndDate <= StartDate) return L.T("Плановая дата окончания должна быть позже даты начала.");
+        if (ProgressPercent is < 0 or > 100) return L.T("Готовность объекта — от 0 до 100 %.");
         return null;
     }
 

@@ -147,7 +147,7 @@
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr 'Приложение'}" Style="{StaticResource Caption}" FontSize="11" />
                                 <TextBlock Text="{loc:Tr 'СтройКонтроль'}" FontWeight="SemiBold" FontSize="13" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding Version, StringFormat=версия {0}}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding Version, Converter={StaticResource Format}, ConverterParameter='версия {0}'}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="{loc:Tr 'Технологии'}" Style="{StaticResource Caption}" FontSize="11" />
