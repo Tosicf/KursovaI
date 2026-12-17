@@ -105,7 +105,7 @@ public sealed class LocalizationService
     public static string NativeName(AppLanguage language) => language switch
     {
         AppLanguage.En => "English",
-        AppLanguage.By => "Беларуская",
+        AppLanguage.By => "Беларускі",
         _ => "Русский"
     };
 

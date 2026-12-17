@@ -210,12 +210,12 @@ public sealed partial class EstimatesViewModel : ViewModelBase
 
     /// <summary>Пояснение к блоку «план / факт».</summary>
     public string PlanFactHint => SelectedEstimate is null
-        ? "Выберите смету из списка"
+        ? L.T("Выберите смету из списка")
         : SelectedEstimate.IsInWork
             ? L.T("Смета в работе: план сравнивается с фактом по актам выполненных работ")
             : SelectedEstimate.IsArchived
-                ? "Смета в архиве: сравнение плана и факта доступно только для просмотра"
-                : "Переведите смету в работу, чтобы сравнивать план и факт";
+                ? L.T("Смета в архиве: сравнение плана и факта доступно только для просмотра")
+                : L.T("Переведите смету в работу, чтобы сравнивать план и факт");
 
     /// <summary>Отчёт содержит финансовые показатели — доступен ролям с правом просмотра финансов.</summary>
     public bool CanViewReport => _session.CanViewFinance;
