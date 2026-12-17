@@ -16,5 +16,6 @@
     <converters:ProjectStatusToBrushConverter x:Key="ProjectStatusToBrush" />
     <converters:EstimateStatusToBrushConverter x:Key="EstimateStatusToBrush" />
     <converters:TranslateConverter x:Key="Translate" />
+    <converters:FormatConverter x:Key="Format" />
 
 </ResourceDictionary>

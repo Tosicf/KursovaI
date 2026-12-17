@@ -170,7 +170,7 @@
                     <TextBlock Text="  ·  " Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding Environment.Organization}" Style="{StaticResource Caption}" />
                     <TextBlock Text="  ·  " Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Environment.Version, StringFormat=версия {0}}" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding Environment.Version, Converter={StaticResource Format}, ConverterParameter='версия {0}'}" Style="{StaticResource Caption}" />
                 </StackPanel>
             </Grid>
         </Grid>

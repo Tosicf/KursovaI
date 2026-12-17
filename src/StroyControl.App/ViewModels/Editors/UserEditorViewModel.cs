@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
 using StroyControl.Core.Enums;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -20,7 +21,7 @@ public sealed partial class UserEditorViewModel : EditorViewModelBase
         SelectedRole = Roles.FirstOrDefault(r => r.Value == (source?.Role ?? UserRole.Foreman)) ?? Roles[0];
     }
 
-    public override string Title => IsNew ? "Новый сотрудник" : $"Учётная запись · {_source?.DisplayName}";
+    public override string Title => IsNew ? L.T("Новый сотрудник") : $"Учётная запись · {_source?.DisplayName}";
 
     public bool IsNew { get; }
 
@@ -48,19 +49,19 @@ public sealed partial class UserEditorViewModel : EditorViewModelBase
     private string password = string.Empty;
 
     public string PasswordCaption => IsNew
-        ? "Пароль (минимум 6 символов)"
-        : "Новый пароль (оставьте пустым, чтобы не менять)";
+        ? L.T("Пароль (минимум 6 символов)")
+        : L.T("Новый пароль (оставьте пустым, чтобы не менять)");
 
     protected override string? Validate()
     {
         if (string.IsNullOrWhiteSpace(Login) || Login.Trim().Length < 3)
-            return "Логин должен содержать не менее 3 символов.";
+            return L.T("Логин должен содержать не менее 3 символов.");
         if (string.IsNullOrWhiteSpace(DisplayName))
-            return "Укажите ФИО сотрудника.";
+            return L.T("Укажите ФИО сотрудника.");
         if (IsNew && (Password ?? string.Empty).Length < 6)
-            return "Для нового сотрудника задайте пароль не короче 6 символов.";
+            return L.T("Для нового сотрудника задайте пароль не короче 6 символов.");
         if (!string.IsNullOrEmpty(Password) && Password.Length < 6)
-            return "Пароль должен содержать не менее 6 символов.";
+            return L.T("Пароль должен содержать не менее 6 символов.");
         return null;
     }
 

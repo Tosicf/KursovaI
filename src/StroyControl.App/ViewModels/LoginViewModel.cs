@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StroyControl.App.Startup;
 using StroyControl.Core.Interfaces;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels;
 
@@ -22,7 +23,7 @@ public sealed partial class LoginViewModel : ViewModelBase
         Password = "admin123";
     }
 
-    public override string Title => "Вход в систему";
+    public override string Title => L.T("Вход в систему");
 
     public AppEnvironment Environment { get; }
 

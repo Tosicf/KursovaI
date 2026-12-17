@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
 using StroyControl.Core.Enums;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -26,7 +27,7 @@ public sealed partial class MaterialEditorViewModel : EditorViewModelBase
         Note = source?.Note;
     }
 
-    public override string Title => _source is null ? "Новый материал" : "Редактирование материала";
+    public override string Title => _source is null ? L.T("Новый материал") : L.T("Редактирование материала");
 
     public IReadOnlyList<Supplier> Suppliers { get; }
 
@@ -66,11 +67,11 @@ public sealed partial class MaterialEditorViewModel : EditorViewModelBase
 
     protected override string? Validate()
     {
-        if (string.IsNullOrWhiteSpace(Code)) return "Укажите артикул материала.";
-        if (string.IsNullOrWhiteSpace(Name)) return "Укажите наименование материала.";
-        if (Price < 0m) return "Цена не может быть отрицательной.";
-        if (StockQuantity < 0m) return "Остаток не может быть отрицательным.";
-        if (MinStock < 0m) return "Минимальный запас не может быть отрицательным.";
+        if (string.IsNullOrWhiteSpace(Code)) return L.T("Укажите артикул материала.");
+        if (string.IsNullOrWhiteSpace(Name)) return L.T("Укажите наименование материала.");
+        if (Price < 0m) return L.T("Цена не может быть отрицательной.");
+        if (StockQuantity < 0m) return L.T("Остаток не может быть отрицательным.");
+        if (MinStock < 0m) return L.T("Минимальный запас не может быть отрицательным.");
         return null;
     }
 

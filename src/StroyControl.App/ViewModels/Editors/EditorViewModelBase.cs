@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -17,7 +18,7 @@ public abstract partial class EditorViewModelBase : ObservableObject
 
     public abstract string Title { get; }
 
-    public virtual string SaveText => "Сохранить";
+    public virtual string SaveText => L.T("Сохранить");
 
     public virtual double PreferredWidth => 620;
 

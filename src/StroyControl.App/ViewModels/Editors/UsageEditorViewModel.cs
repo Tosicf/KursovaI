@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StroyControl.Core.Entities;
 using StroyControl.Core.Enums;
+using StroyControl.App.Localization;
 
 namespace StroyControl.App.ViewModels.Editors;
 
@@ -33,7 +34,7 @@ public sealed partial class UsageEditorViewModel : EditorViewModelBase
         Note = source?.Note;
     }
 
-    public override string Title => _source is null ? "Списание материала" : "Редактирование списания";
+    public override string Title => _source is null ? L.T("Списание материала") : L.T("Редактирование списания");
 
     public override double ContentMaxHeight => 520;
 
@@ -90,7 +91,7 @@ public sealed partial class UsageEditorViewModel : EditorViewModelBase
     public decimal AvailableQuantity => (SelectedMaterial?.StockQuantity ?? 0m) + _originalQuantity;
 
     public string StockHint => SelectedMaterial is null
-        ? "Выберите материал, чтобы увидеть остаток"
+        ? L.T("Выберите материал, чтобы увидеть остаток")
         : $"Доступно на складе: {AvailableQuantity:N2} {UnitDisplay}";
 
     public bool IsOverStock => SelectedMaterial is not null && Quantity > AvailableQuantity;
@@ -129,12 +130,12 @@ public sealed partial class UsageEditorViewModel : EditorViewModelBase
 
     protected override string? Validate()
     {
-        if (SelectedProject is null) return "Выберите строительный объект.";
-        if (SelectedMaterial is null) return "Выберите материал.";
-        if (Quantity <= 0m) return "Количество должно быть больше нуля.";
-        if (UnitPrice < 0m) return "Цена не может быть отрицательной.";
-        if (string.IsNullOrWhiteSpace(DocumentNumber)) return "Укажите номер акта списания.";
-        if (Date.Date > MaxDate) return "Дата списания не может быть в будущем.";
+        if (SelectedProject is null) return L.T("Выберите строительный объект.");
+        if (SelectedMaterial is null) return L.T("Выберите материал.");
+        if (Quantity <= 0m) return L.T("Количество должно быть больше нуля.");
+        if (UnitPrice < 0m) return L.T("Цена не может быть отрицательной.");
+        if (string.IsNullOrWhiteSpace(DocumentNumber)) return L.T("Укажите номер акта списания.");
+        if (Date.Date > MaxDate) return L.T("Дата списания не может быть в будущем.");
         return null;
     }
 
